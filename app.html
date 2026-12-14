@@ -132,6 +132,13 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .mlbl{color:var(--mute);font-weight:700;font-size:13px}.mtot{font-size:38px;font-weight:900;letter-spacing:-1.5px;margin:2px 0 8px}
 .mrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-weight:600}.mrow b{color:var(--acc);font-size:18px;white-space:nowrap}
 .hero .chip{color:inherit}
+.scanbtn{margin-top:14px;border-color:rgba(198,244,50,.35)}
+.scanrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.scanrow input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc);margin-top:12px}
+.scanrow .inp{padding:10px 12px;font-size:15px}
+.scanrow .meta{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.scanrow select.inp{width:auto;padding:6px 10px;font-size:13px}
+.scanrow.dupe{opacity:.55}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
 .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px}
 .cdow{text-align:center;font-size:11px;font-weight:800;color:var(--mute);padding-bottom:2px}
@@ -182,6 +189,7 @@ a{color:var(--acc)}
 .bi-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:18px;background:var(--acc);color:var(--ink);font-weight:800;font-size:16px;border:0;cursor:pointer;margin-top:10px;font-family:inherit;text-decoration:none}
 .bi-btn.ghost{background:var(--card2,#1e1e29);color:var(--text)}
 .bi-link{background:var(--card2,#1e1e29);border-radius:14px;padding:12px;font-weight:700;word-break:break-all;margin:0}
+.help{margin-top:16px;background:var(--card2);border-radius:16px;padding:12px 14px}.help summary{font-weight:800;cursor:pointer}.help p{color:var(--mute);font-size:14px;line-height:1.5;margin:10px 0 0}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
 </head>
@@ -204,7 +212,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.12.0'
+  VERSION:'1.13.0'
 };
 /* ============================================================ */
 
@@ -289,6 +297,124 @@ const XL=(()=>{
     sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sheet(s.rows,s.widths)}));
     return zip(files)}
   return {book};
+})();
+
+/* ---------- Bank statement scanner (runs on the phone, nothing is uploaded or stored) ---------- */
+const SCAN=(()=>{
+  // CSV -> rows (handles quotes, commas inside quotes, CRLF, BOM, ; or tab separators)
+  function parseCSV(text){text=text.replace(/^﻿/,'');const first=text.split(/\r?\n/).find(l=>l.trim())||'';
+    const sep=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':(first.match(/\t/g)||[]).length>(first.match(/,/g)||[]).length?'\t':',';
+    const rows=[];let row=[],f='',q=false;
+    for(let i=0;i<text.length;i++){const c=text[i];
+      if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+      else if(c==='"')q=true;else if(c===sep){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+    if(f!==''||row.length){row.push(f);rows.push(row)}
+    return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(x=>x))}
+  const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+  function pdate(s){s=String(s||'').trim();let m;
+    if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return mk(+m[1],+m[2]-1,+m[3]);
+    if(m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;return mk(y,+m[2]-1,+m[1])}
+    if(m=s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*[\s\-](\d{2,4})/)){let y=+m[3];if(y<100)y+=2000;const mo=MON[m[2].toLowerCase()];if(mo!=null)return mk(y,mo,+m[1])}
+    return null}
+  function mk(y,m,d){const dt=new Date(y,m,d);if(isNaN(dt)||dt.getMonth()!==m||y<2000||y>2100)return null;return dt.getFullYear()+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+  function pamt(s){s=String(s||'').trim();if(!s)return null;let neg=/^\(.*\)$/.test(s)||/^-/.test(s)||/\bDR\b/i.test(s);const cr=/\bCR\b/i.test(s);
+    const n=parseFloat(s.replace(/[£$€,\s()]|CR|DR|GBP/gi,'').replace(/^-/,''));if(isNaN(n))return null;return (neg&&!cr)?-Math.abs(n):Math.abs(n)}
+  function findCols(h){const l=h.map(x=>x.toLowerCase());const find=(...res)=>{for(const re of res){const i=l.findIndex(x=>re.test(x));if(i>=0)return i}return -1};
+    return {date:find(/^transaction date$/,/^date$/,/date/),
+      desc:find(/transaction description/,/^description$/,/counter ?party/,/^name$/,/payee/,/merchant/,/details/,/narrative/,/^memo$/,/description/),
+      desc2:find(/^reference$/,/^description$/,/^memo$/,/^notes/),
+      type:find(/transaction type/,/^type$/),
+      amount:find(/^amount$/,/^amount \(gbp\)$/,/^amount/,/^value$/),
+      out:find(/debit amount/,/^debit$/,/paid out/,/money out/,/^out$/,/withdrawal/),
+      inn:find(/credit amount/,/^credit$/,/paid in/,/money in/,/^in$/,/deposit/)}}
+  // rows -> [{date, desc, amt}] amt<0 = money out
+  function toTx(rows){if(!rows.length)return {tx:[],err:'empty'};
+    let hi=rows.findIndex(r=>{const l=r.map(x=>x.toLowerCase());return l.some(x=>/date/.test(x))&&l.some(x=>/amount|debit|credit|paid|money|value|out|in$/.test(x))});
+    let c,start;
+    if(hi>=0){c=findCols(rows[hi]);start=hi+1;if(c.desc===c.desc2)c.desc2=-1}
+    else{ // headerless (e.g. some HSBC exports): date, description, amount
+      const r0=rows[0];if(r0.length>=3&&pdate(r0[0])&&pamt(r0[r0.length-1])!=null){c={date:0,desc:1,desc2:-1,type:-1,amount:2,out:-1,inn:-1};start=0}else return {tx:[],err:'layout'}}
+    if(c.date<0||(c.amount<0&&c.out<0&&c.inn<0))return {tx:[],err:'layout'};
+    const tx=[];for(let i=start;i<rows.length;i++){const r=rows[i];const d=pdate(r[c.date]);if(!d)continue;
+      let a=null;if(c.out>=0||c.inn>=0){const o=c.out>=0?pamt(r[c.out]):null,n=c.inn>=0?pamt(r[c.inn]):null;if(o)a=-Math.abs(o);else if(n)a=Math.abs(n)}
+      if(a==null&&c.amount>=0)a=pamt(r[c.amount]);if(a==null||a===0)continue;
+      const desc=[c.desc>=0?r[c.desc]:'',c.desc2>=0?r[c.desc2]:''].filter(Boolean).join(' ');
+      tx.push({date:d,desc:desc||'Unknown',type:c.type>=0?r[c.type]:'',amt:a})}
+    return {tx,err:tx.length?null:'none'}}
+  // known merchants: [regex, display name, kind, emoji, category]
+  const K=[
+    [/netflix/,'Netflix','sub','📺','Entertainment'],[/spotify/,'Spotify','sub','🎵','Music'],[/disney/,'Disney+','sub','🎬','Entertainment'],
+    [/amazon prime|amzn ?prime|prime video|primevideo/,'Amazon Prime','sub','📦','Shopping'],[/audible/,'Audible','sub','🎧','Entertainment'],[/amazon music|amzn ?music|amazon digital/,'Amazon Music','sub','🎵','Music'],
+    [/youtube|google \*youtube/,'YouTube Premium','sub','📺','Entertainment'],[/apple\.com\/bill|apple services|itunes/,'Apple subscription','sub','☁️','Software'],[/icloud/,'iCloud','sub','☁️','Software'],
+    [/google ?(one|storage|\*google one)/,'Google One','sub','☁️','Software'],[/xbox|game ?pass|microsoft\*xbox/,'Xbox Game Pass','sub','🎮','Gaming'],[/playstation|sony interactive|psn/,'PlayStation Plus','sub','🎮','Gaming'],
+    [/nintendo/,'Nintendo Online','sub','🎮','Gaming'],[/now ?tv|nowtv/,'NOW','sub','📺','Entertainment'],[/paramount/,'Paramount+','sub','📺','Entertainment'],[/dazn/,'DAZN','sub','📺','Entertainment'],
+    [/crunchyroll/,'Crunchyroll','sub','📺','Entertainment'],[/duolingo/,'Duolingo','sub','🎓','Software'],[/openai|chatgpt/,'ChatGPT','sub','💻','Software'],[/anthropic|claude\.ai/,'Claude','sub','💻','Software'],
+    [/adobe/,'Adobe','sub','💻','Software'],[/microsoft ?365|msft ?\*|microsoft\*/,'Microsoft 365','sub','💻','Software'],[/dropbox/,'Dropbox','sub','☁️','Software'],[/patreon/,'Patreon','sub','✨','Other'],
+    [/deliveroo ?plus/,'Deliveroo Plus','sub','🍔','Food'],[/uber ?one/,'Uber One','sub','🍔','Food'],[/hellofresh|gousto/,'Meal kit','sub','🍔','Food'],
+    [/puregym|pure gym/,'PureGym','sub','💪','Fitness'],[/the ?gym ?group|thegymgroup/,'The Gym','sub','💪','Fitness'],[/david lloyd/,'David Lloyd','sub','💪','Fitness'],[/nuffield/,'Nuffield Health','sub','💪','Fitness'],
+    [/anytime fitness/,'Anytime Fitness','sub','💪','Fitness'],[/better ?gym|gll/,'Better gym','sub','💪','Fitness'],[/gym/,'Gym','sub','💪','Fitness'],
+    [/tv licen/,'TV Licence','bill','📺','Other bill'],[/council|cncl|\bctax\b|council tax/,'Council tax','bill','🏛️','Council tax'],
+    [/water|thames w|severn trent|united utilities|anglian|yorkshire w|southern w|wessex w|welsh w|dwr cymru|south west w|affinity/,'Water','bill','💧','Water'],
+    [/octopus/,'Octopus Energy','bill','⚡','Energy'],[/british gas/,'British Gas','bill','⚡','Energy'],[/\bedf\b/,'EDF','bill','⚡','Energy'],[/e\.?on/,'E.ON','bill','⚡','Energy'],
+    [/\bovo\b/,'OVO','bill','⚡','Energy'],[/scottish ?power/,'ScottishPower','bill','⚡','Energy'],[/so energy|outfox|utility warehouse/,'Energy','bill','⚡','Energy'],
+    [/virgin ?media/,'Virgin Media','bill','📶','Phone contract'],[/\bsky\b/,'Sky','bill','📶','Phone contract'],[/\bbt\b|bt group|british telecom/,'BT','bill','📶','Phone contract'],[/talktalk/,'TalkTalk','bill','📶','Phone contract'],
+    [/plusnet|hyperoptic|community fibre|vodafone broadband/,'Broadband','bill','📶','Phone contract'],
+    [/\bee\b|ee limited|everything everywhere/,'EE','bill','📱','Phone contract'],[/\bo2\b|telefonica/,'O2','bill','📱','Phone contract'],[/vodafone/,'Vodafone','bill','📱','Phone contract'],
+    [/\bthree\b|hutchison|h3g/,'Three','bill','📱','Phone contract'],[/giffgaff/,'giffgaff','bill','📱','Phone contract'],[/tesco mobile/,'Tesco Mobile','bill','📱','Phone contract'],
+    [/sky mobile|id mobile|voxi|smarty|lebara|lyca/,'Mobile','bill','📱','Phone contract'],
+    [/admiral|aviva|direct line|hastings|\blv\b|liverpool victoria|churchill|\baxa\b|esure|more than|zurich|insurance|insure|by miles|marshmallow|cuvva/,'Insurance','bill','🛡️','Insurance'],
+    [/barclaycard/,'Barclaycard','bill','💳','Credit card'],[/american express|amex/,'Amex','bill','💳','Credit card'],[/capital ?one/,'Capital One','bill','💳','Credit card'],[/vanquis/,'Vanquis','bill','💳','Credit card'],
+    [/aqua card|\baqua\b/,'Aqua','bill','💳','Credit card'],[/\bmbna\b/,'MBNA','bill','💳','Credit card'],[/credit card|cc payment|card payment to/,'Credit card','bill','💳','Credit card'],
+    [/klarna/,'Klarna','bill','🏦','Loan'],[/clearpay/,'Clearpay','bill','🏦','Loan'],[/paypal credit/,'PayPal Credit','bill','🏦','Loan'],
+    [/black horse|motonovo|santander consumer|vw fin|volkswagen fin|close brothers|moneybarn|car finance/,'Car finance','bill','🚗','Car finance'],
+    [/\bloan\b|zopa|novuna|tesco bank loan/,'Loan','bill','🏦','Loan'],[/mortgage/,'Mortgage','bill','🏠','Rent / mortgage'],[/\brent\b|lettings|estate agent/,'Rent','bill','🏠','Rent / mortgage'],
+    [/nursery|childcare/,'Childcare','bill','👶','Childcare']];
+  // everyday shops etc. that repeat but are not bills
+  const NOT=/tesco stores|tesco express|sainsbury|asda|aldi|lidl|morrisons|co-?op|waitrose|m&s|marks|iceland|greggs|costa|starbucks|pret|mcdonald|kfc|subway|tfl|trainline|uber (?!one)|bolt|deliveroo(?! plus)|just eat|uber ?eats|cash|atm|withdrawal|transfer|to savings|from savings|interest|refund|amazon(?!.*(prime|music))|ebay|vinted|shell|bp |esso|texaco|boots|superdrug|primark|card ?payment to (?!.*credit)/;
+  function clean(desc){let s=' '+desc.toLowerCase()+' ';
+    s=s.replace(/\b(card payment|contactless|debit card|visa|pos|clearing|purchase|payment to|direct debit|dd|s\/o|standing order|bill payment|bp|fpo|fpi|bgc|deb|so|cd \d+|\d{2}[a-z]{3}\d{2})\b/g,' ')
+       .replace(/\b(paypal \*|pp\*|sq \*|sumup \*|izettle \*|zettle_\*)/g,' ').replace(/[*#]/g,' ').replace(/\b[a-z]*\d[a-z\d]*\b/g,' ').replace(/\b(gb|gbr|uk|london|ltd|limited|plc|com|www|co|the|on|ref|reference|to|from|via|for|payment|online)\b/g,' ')
+       .replace(/[^a-z&' ]/g,' ').replace(/\s+/g,' ').trim();
+    return s.split(' ').slice(0,3).join(' ')}
+  const titleCase=s=>s.replace(/\b[a-z]/g,c=>c.toUpperCase());
+  const dDiff=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+  const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor(s.length/2)]:0};
+  function addDays(isoS,n){const d=new Date(isoS+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
+  function addMonths(isoS,n){const [y,m,d]=isoS.split('-').map(Number);const dt=new Date(y,m-1+n,1);dt.setDate(Math.min(d,new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate()));return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
+  function nextFrom(last,cycle,todayIso){let n=last,k=0;do{n=cycle==='weekly'?addDays(n,7):cycle==='yearly'?addMonths(n,12):addMonths(n,1)}while(n<todayIso&&k++<200);return n}
+  function detect(tx,todayIso){const outs=tx.filter(t=>t.amt<0),groups={};
+    outs.forEach(t=>{const lo=t.desc.toLowerCase();const k=K.find(x=>x[0].test(lo));const key=k?'K:'+k[1]:'C:'+clean(t.desc);if(key==='C:')return;(groups[key]=groups[key]||{key,known:k,items:[]}).items.push(t)});
+    const found=[];
+    Object.values(groups).forEach(g=>{const it=g.items.sort((a,b)=>a.date.localeCompare(b.date)),amts=it.map(t=>-t.amt),lo=it[0].desc.toLowerCase();
+      if(!g.known&&NOT.test(lo))return;
+      const gaps=[];for(let i=1;i<it.length;i++)gaps.push(dDiff(it[i-1].date,it[i].date));const mg=med(gaps);
+      const last=it[it.length-1],spanDays=dDiff(it[0].date,last.date)||1,perMonth=it.length/Math.max(1,spanDays/30.44);
+      const stable=Math.max(...amts)<=Math.min(...amts)*1.25+3;
+      let cycle=null,conf='';
+      if(it.length>=2&&mg>=25&&mg<=35&&perMonth<=1.6)cycle='monthly';
+      else if(it.length>=3&&mg>=6&&mg<=8)cycle='weekly';
+      else if(it.length>=2&&mg>=350&&mg<=380)cycle='yearly';
+      if(cycle&&!stable&&!g.known)return; // irregular amounts and unknown name: probably shopping
+      if(!cycle){if(!g.known)return;
+        if(it.length>2&&perMonth>2)return; // frequent spending at a known name, not a subscription
+        cycle='monthly';conf='once'}
+      const isTypeDD=it.some(t=>/\b(dd|direct debit|s\/o|so|standing order)\b/i.test(t.type+' '+t.desc));
+      const kind=g.known?g.known[2]:(isTypeDD?'bill':'sub');
+      const generic=g.known&&['Insurance','Gym','Broadband','Mobile','Energy','Credit card','Loan','Car finance','Childcare','Water','Meal kit'].includes(g.known[1]);
+      const own=titleCase(clean(last.desc));const name=g.known&&!generic?g.known[1]:(own||(g.known?g.known[1]:'Payment'));
+      const vary=!stable||(g.known&&g.known[4]==='Credit card');
+      const amount=vary?Math.round(med(amts)*100)/100:Math.round(-last.amt*100)/100;
+      found.push({id:g.key,name,kind,emoji:g.known?g.known[3]:(kind==='bill'?'🧾':'🔁'),cat:g.known?g.known[4]:(kind==='bill'?'Other bill':'Other'),amount,cycle,last:last.date,next:nextFrom(last.date,cycle,todayIso),count:it.length,vary,conf,raw:last.desc})});
+    found.sort((a,b)=>(a.conf?1:0)-(b.conf?1:0)||b.amount-a.amount);
+    // regular money in (pay)
+    const ins=tx.filter(t=>t.amt>=150),ig={};ins.forEach(t=>{const k=clean(t.desc)||'pay';(ig[k]=ig[k]||[]).push(t)});
+    const pay=Object.entries(ig).map(([k,it])=>{it.sort((a,b)=>a.date.localeCompare(b.date));const gaps=[];for(let i=1;i<it.length;i++)gaps.push(dDiff(it[i-1].date,it[i].date));
+      return {name:'Pay',from:titleCase(k).slice(0,24),amount:Math.round(med(it.map(t=>t.amt))*100)/100,day:+med(it.map(t=>+t.date.slice(8,10))),count:it.length,mg:med(gaps)}})
+      .filter(p=>p.count>=2&&p.mg>=25&&p.mg<=35).sort((a,b)=>b.amount-a.amount)[0]||null;
+    const from=tx.length?tx.reduce((a,t)=>t.date<a?t.date:a,tx[0].date):null,to=tx.length?tx.reduce((a,t)=>t.date>a?t.date:a,tx[0].date):null;
+    return {found,pay,from,to,count:tx.length}}
+  function scan(text,todayIso){const rows=parseCSV(text);const r=toTx(rows);if(r.err)return {err:r.err};return detect(r.tx,todayIso)}
+  return {scan,parseCSV,toTx,detect,clean};
 })();
 
 /* ---------- helpers ---------- */
@@ -477,6 +603,7 @@ subs(){
   <div class="seg" style="margin-top:14px" role="tablist"><button role="tab" data-act="billtab" data-v="bills" class="${side==='bills'?'on':''}">📅 Bills${bills.length?' ('+bills.length+')':''}</button><button role="tab" data-act="billtab" data-v="subs" class="${side==='subs'?'on':''}">🔁 Subs${subs.length?' ('+subs.length+')':''}</button><button role="tab" data-act="billtab" data-v="cal" class="${side==='cal'?'on':''}">📅 Calendar</button></div>
   <div id="swipe">`;
   if(side==='cal'){h+=calView()+`</div>`;return h}
+  h+=`<button class="banner scanbtn" data-act="scan" style="width:100%;text-align:left"><span style="font-size:24px">🔍</span><span class="grow"><b>Find my bills & subs</b><br><span class="muted">From a bank statement file · free · nothing is uploaded</span></span><span class="pos" style="font-size:22px">›</span></button>`;
   if(side==='bills'){
     h+=bills.length?`<div class="hero" style="background:var(--coral);color:#fff"><div class="lbl">Your bills cost</div><div class="big">${money0(bm)}</div><div class="lbl">a month · ${money0(bm*12)} a year</div></div>`:'';
     h+=bills.length?`<h2>Your bills <small>next payment first</small></h2><div class="list">${bills.map(subRow).join('')}</div>`:`<div class="empty" style="margin-top:16px"><div class="e">📅</div><b>Add your bills</b><p>Credit card, car insurance, phone contract, council tax… Add them once and Brassic takes them off your spending money every month.</p></div>`;
@@ -706,6 +833,37 @@ function mealCalc(){const v=mealVals(),el=$('#mealres');if(!v||!el)return;
 function mealText(){const v=mealVals();if(!v||!v.total)return '';return `🍽️ Bill: ${money(v.full)}${v.tip?' (incl. '+v.tip+'% service)':''} · ${v.n} people\n\nEach person pays ${money(v.each)}`+(v.cov?`\n${S.name||'I'}${S.name?' is':"'m"} covering ${v.covered.join(', ')}`:'')+(CONFIG.SITE_URL?`\n\nSplit with Brassic: ${CONFIG.SITE_URL}`:'')}
 
 function installSheet(){openSheet(`<h3>📲 Add Brassic to your home screen</h3>${BI.html(!!deferredInstall,(CONFIG.SITE_URL||location.href.replace(/app\.html.*$/,''))+'app.html')}<button class="bi-btn ghost" data-act="closesheet">Maybe later</button>`)}
+/* statement scan screens: the file is read in memory only and never saved or sent */
+let scanRes=null;
+function scanSheet(msg){scanRes=null;openSheet(`<h3>🔍 Find your bills & subs</h3>
+  <p class="sub" style="font-size:15px;line-height:1.5">Brassic reads a bank statement file <b>on this phone</b> and spots payments that repeat. The file is never uploaded or saved. Only the items you choose are kept.</p>
+  ${msg?`<div class="insight" style="margin-top:12px">${msg}</div>`:''}
+  <ol class="bi-steps" style="margin-top:14px"><li><b>1</b><span>Download your transactions from your bank as a <b>CSV file</b>. Two or three months is ideal.</span></li><li><b>2</b><span>Tap the button below and pick that file.</span></li><li><b>3</b><span>Tick what you want to add. Done.</span></li></ol>
+  <label class="btn" style="cursor:pointer">📄 Choose statement file<input type="file" id="scanfile" accept=".csv,text/csv,text/plain,application/vnd.ms-excel,text/comma-separated-values" hidden></label>
+  <details class="help"><summary>How do I get a CSV from my bank?</summary>
+   <p><b>Lloyds</b> (only on the website): in Chrome tap ⋮ and tick <b>Desktop site</b>, log in to Internet Banking, open your account, then <b>Statement options → Export</b> (or Download transactions) and choose <b>CSV</b>.</p>
+   <p><b>Other banks:</b> look in online banking or your banking app for <b>Export</b>, <b>Download transactions</b> or <b>Statements</b>, and pick <b>CSV</b> (sometimes called "spreadsheet" or "Excel"). Some banks only offer it on their website, not in the app.</p>
+   <p><b>Only got a PDF?</b> Brassic can't read PDF statements yet. Look for a CSV or "export transactions" option instead.</p></details>`)}
+function dupOf(f){const n=f.name.toLowerCase();
+  const sub=S.subs.find(x=>{const xn=x.name.toLowerCase();return xn===n||xn.includes(n)||n.includes(xn)||(Math.abs(x.amount-f.amount)<.5&&Math.abs(parse(x.next).getDate()-parse(f.next).getDate())<=2)});
+  if(sub)return 'Already in Brassic';
+  for(const g of S.groups)for(const r of (g.recurring||[])){if(Math.abs(r.amount-f.amount)<.5||Math.abs(shareOf(r,ME)-f.amount)<.5)return 'Already in Split ('+esc(g.name)+')'}
+  return ''}
+function scanResults(r){scanRes=r;const rows=r.found.map((f,i)=>({...f,dup:dupOf(f),i}));
+  const fresh=rows.filter(x=>!x.dup).length,noPay=!(S.money&&S.money.incomes&&S.money.incomes.length);
+  openSheet(`<h3>${rows.length?`Found ${rows.length} regular payment${rows.length>1?'s':''}`:'No regular payments found'}</h3>
+  <p class="sub">${r.count} transactions · ${nice(r.from)} to ${nice(r.to)}</p>
+  ${rows.length?'':`<p class="muted" style="margin-top:10px">Try a longer period (2–3 months) so Brassic can see payments repeat.</p>`}
+  <form data-form="scanadd">
+  ${r.pay&&noPay?`<label class="check" style="background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:14px"><input type="checkbox" name="setpay" checked> <span>💰 Looks like your pay: <b>${money(r.pay.amount)}</b> around the <b>${ordinal(r.pay.day)}</b>. Use it for Safe to spend</span></label>`:''}
+  <div style="margin-top:8px">${rows.map(f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox" name="pick" value="${f.i}" ${f.dup?'':'checked'} aria-label="Add ${esc(f.name)}">
+   <div><input class="inp" name="n${f.i}" value="${esc(f.name)}" maxlength="40" aria-label="Name">
+   <div class="meta"><span>${f.emoji} ${f.vary?'~':''}${money(f.amount)} a ${f.cycle==='weekly'?'week':f.cycle==='yearly'?'year':'month'} · next ${nice(f.next)}</span>
+   <select class="inp" name="k${f.i}" aria-label="Type"><option value="bill" ${f.kind==='bill'?'selected':''}>Bill</option><option value="sub" ${f.kind==='sub'?'selected':''}>Subscription</option></select></div>
+   ${f.dup?`<div class="muted" style="margin-top:4px">${f.dup}</div>`:f.conf==='once'?`<div class="muted" style="margin-top:4px">Only seen once in this file. Check it's still active.</div>`:''}</div></div>`).join('')}</div>
+  ${rows.length?`<button class="btn" style="margin-top:16px">Add selected</button><p class="muted" style="margin-top:10px;text-align:center">${fresh} new · you can edit anything later</p>`:''}
+  </form><button class="btn ghost" data-act="scan" style="margin-top:10px">Try another file</button>`)}
+
 function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off. Yours forever. No subscription (we'd never).</div></div>
   <div class="pro-list"><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
   ${CONFIG.PRO_URL?`<a class="btn" href="${esc(CONFIG.PRO_URL)}" target="_blank" rel="noopener" style="margin-top:16px;text-decoration:none">Get Pro for ${CONFIG.PRO_PRICE}</a>`:`<div class="btn ghost" style="margin-top:16px;opacity:.6">Pro checkout opening soon</div>`}
@@ -793,6 +951,7 @@ const A={
   newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),
   calmove:e=>{calOff=Math.max(-12,Math.min(12,calOff+(+e.dataset.v)));calDay=null;render()},
   calpick:e=>{calDay=e.dataset.v;render();setTimeout(()=>{const h=document.querySelector('#swipe h2');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})},30)},
+  scan:()=>scanSheet(),
   billtab:e=>{S.billTab=e.dataset.v;save();render()},
   switchkind:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);x.kind=isBill(x)?'sub':'bill';if(x.kind==='bill')x.cut=false;x.cat=x.kind==='bill'?'Other bill':'Other';S.billTab=x.kind==='bill'?'bills':'subs';done('Moved to '+(x.kind==='bill'?'bills':'subscriptions'))},
   editsub:e=>subSheet(S.subs.find(s=>s.id===e.dataset.id)),
@@ -877,6 +1036,10 @@ document.addEventListener('change',e=>{const f=e.target.closest('form[data-calc]
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.name==='cover'){e.preventDefault();A.addcover()}});
 document.addEventListener('change',e=>{if(e.target.name==='cat'&&e.target.form)e.target.form.dataset.manual='1'});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('change',e=>{if(e.target.id!=='scanfile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){scanSheet('That\'s a <b>PDF</b>. Brassic can only read <b>CSV</b> files for now. Look for an "Export" or "Download transactions" option at your bank.');return}
+  if(f.size>8e6){scanSheet('That file is too big. Try downloading 2–3 months instead.');return}
+  f.text().then(t=>{const r=SCAN.scan(t,iso(today()));if(r.err){scanSheet(r.err==='layout'?'Brassic couldn\'t find dates and amounts in that file. Make sure it\'s the CSV transactions export from your bank.':'That file didn\'t have any transactions in it.');return}scanResults(r)}).catch(()=>scanSheet('Sorry, that file couldn\'t be read.'))});
 document.addEventListener('change',e=>{if(e.target.id!=='restorefile')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.subs))throw 0;S=Object.assign(def(),d);rollSubs();done('Restored ✓')}).catch(()=>toast('That file is not a Brassic backup'))});
 
 document.addEventListener('submit',e=>{
@@ -898,6 +1061,11 @@ document.addEventListener('submit',e=>{
       rollRecurring();done(start<=iso(today())?'Added. It will repeat every '+(d.cycle==='weekly'?'week':'month'):'Set up. First one on '+nice(start));return}
     const dt=d.date||iso(today());g.expenses.push({id:uid(),desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,date:dt});done(dt>iso(today())?'Added for '+nice(dt):'Expense added');return}
   if(k==='meal')return;
+  if(k==='scanadd'){if(!scanRes)return;const picks=new FormData(f).getAll('pick').map(Number);let n=0;
+    picks.forEach(i=>{const x=scanRes.found[i];if(!x)return;const kind=d['k'+i]==='sub'?'sub':'bill';
+      S.subs.push({id:uid(),name:(d['n'+i]||x.name).trim().slice(0,40)||x.name,emoji:x.emoji,amount:x.amount,cycle:x.cycle,next:x.next,cat:kind===x.kind?x.cat:(kind==='bill'?'Other bill':'Other'),cut:false,kind,vary:!!x.vary});n++});
+    let extra='';if(d.setpay&&scanRes.pay){S.money.incomes=[{name:'Pay',amount:scanRes.pay.amount,day:Math.min(31,Math.max(1,scanRes.pay.day))}];S.payday=S.money.incomes[0].day;extra=' and set up your pay'}
+    scanRes=null;rollSubs();S.billTab='bills';tab='subs';done(n?`Added ${n}${extra} 🎉`:(extra?'Set up your pay':'Nothing added'));return}
   if(k==='bal'){const inc=[0,1,2].map(i=>({name:(d['n'+i]||'').trim()||(i?'Income':'Pay'),amount:r2(d['a'+i]),day:Math.min(31,Math.max(1,Math.floor(+d['d'+i]||0)))})).filter((x,i)=>x.amount>0&&(i===0||+d['d'+i]>0));
     if(!inc.length){toast('Add your pay first');return}S.money.incomes=inc;S.payday=inc[0].day;S.money.buffer=Math.max(0,r2(d.buffer));S.money.goals=!!d.goals;S.money.spends=S.money.spends.filter(x=>daysUntil(x.date)>-100);
     {const ps=iso(periodStart(payPeriodEnd()));S.money.spends=S.money.spends.filter(x=>!(x.pre&&x.date>=ps));const a=r2(d.already);if(a>0)S.money.spends.push({id:uid(),amt:a,note:'Spent before tracking',date:ps,pre:true})}

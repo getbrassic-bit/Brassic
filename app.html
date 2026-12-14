@@ -38,7 +38,8 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .hero .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 .hero .chip{background:rgba(13,13,18,.1);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
-.stat{background:var(--card);border-radius:18px;padding:14px 12px}
+.stat{background:var(--card);border-radius:18px;padding:14px 12px;text-align:left;width:100%}
+.stat:active{transform:scale(.97)}
 .stat b{display:block;font-size:18px;letter-spacing:-.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat span{font-size:12px;color:var(--mute);font-weight:600}
 .list{background:var(--card);border-radius:var(--r);overflow:hidden}
@@ -103,7 +104,15 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .check input{width:22px;height:22px;accent-color:var(--acc)}
 .people{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}
 .person{background:var(--card2);padding:6px 10px;border-radius:99px;font-size:13px;font-weight:700}
-.bal{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600;font-size:14.5px}
+.bal{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 0;border-bottom:1px solid var(--line);font-weight:600;font-size:15px;text-align:left}
+.chev{color:var(--mute);font-size:20px;margin-left:6px;vertical-align:-1px}
+.line{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.line:last-child{border-bottom:0}
+.tick{min-width:92px;min-height:40px;border-radius:12px;font-weight:800;font-size:13.5px;border:1.5px solid #4a4a5e}
+.tick.done{background:var(--acc);color:var(--ink);border-color:var(--acc)}
+.ptop{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--vio);display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff;flex:none}
+.pplrow{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600}
 .bal:last-child{border-bottom:0}
 .pos{color:var(--acc)}.neg{color:var(--coral)}
 .settle{background:var(--card2);border-radius:18px;padding:14px;margin-top:10px;font-size:14.5px}
@@ -163,7 +172,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic-bit.github.io/Brassic/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.2.0'
+  VERSION:'1.3.0'
 };
 /* ============================================================ */
 
@@ -279,9 +288,9 @@ home(){
   let h=`<p class="sub">${greet}${S.name?', '+esc(S.name):''} 👋</p>
   <div class="hero"><div class="lbl">Payday</div><div class="big">${dleft===0?'Today!':dleft}</div><div class="lbl">${dleft===0?'Treat yourself (a bit) 🎉':(dleft===1?'day to go':'days to go')+' · '+pd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
   <div class="row"><div class="chip">🔁 ${money(dueBefore)} in subs before then</div></div></div>
-  <div class="stats"><div class="stat"><span>Subs / year</span><b style="color:var(--coral)">${money0(m*12)}</b></div>
-  <div class="stat"><span>Saved</span><b style="color:var(--vio)">${money0(totalSaved())}</b></div>
-  <div class="stat"><span>${net<-.005?'You owe':'Owed to you'}</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></div></div>`;
+  <div class="stats"><button class="stat" data-act="tab" data-v="subs"><span>Subs / year ›</span><b style="color:var(--coral)">${money0(m*12)}</b></button>
+  <button class="stat" data-act="tab" data-v="goals"><span>Saved ›</span><b style="color:var(--vio)">${money0(totalSaved())}</b></button>
+  <button class="stat" data-act="gosplit"><span>${net<-.005?'You owe':'Owed to you'} ›</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></button></div>`;
   if(deferredInstall&&!S.hideInstall)h+=`<button class="banner" data-act="install" style="width:100%;text-align:left"><span style="font-size:22px">📲</span><span class="grow">Add Brassic to your home screen</span><span class="pos">Install</span></button>`;
   else if(isIOS()&&!standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><span class="grow">Install: tap <b>Share</b> then <b>Add to Home Screen</b></span><button data-act="hideinstall" class="muted">✕</button></div>`;
   const ins=insight();if(ins)h+=`<h2>Brassic says</h2><div class="insight">${ins}</div>`;
@@ -342,15 +351,15 @@ function groupView(g){const b=balances(g),st=settle(b);const exp=[...g.expenses]
   let h=`<button class="sub" data-act="closegroup" style="font-weight:700;padding:4px 0">← All groups</button><h1>${g.emoji} ${esc(g.name)}</h1><div class="people">${g.people.map(p=>`<span class="person">${esc(p)}</span>`).join('')}</div>`;
   h+=`<div class="btns"><button class="btn" data-act="newexp">+ Add expense</button><button class="btn ghost" data-act="sharegroup" style="flex:.6">Share</button></div>`;
   const rec=g.recurring||[];
-  if(rec.length)h+=`<h2>Repeating bills <small>${money(rec.reduce((a,r)=>a+(r.cycle==='weekly'?r.amount*52/12:r.amount),0))}/month</small></h2><div class="list">${rec.map(r=>`<button class="item" data-act="delrec" data-id="${r.id}"><div class="emo">${catOf(r)[1]}</div><div class="grow"><div class="t">${esc(r.desc)}</div><div class="d">${r.paidBy===ME?'You pay':esc(r.paidBy)+' pays'} · next ${nice(r.next)} · ${money(r.amount/r.among.length)} each</div></div><div class="amt">${money(r.amount)}<small>a ${r.cycle==='weekly'?'week':'month'}</small></div></button>`).join('')}</div><p class="muted" style="margin-top:8px">These add themselves on the date. Tap one to stop it repeating.</p>`;
-  h+=`<h2>Balances</h2><div class="card" style="padding:6px 18px">${g.people.map(p=>{const v=b[p]||0;return `<div class="bal"><span>${esc(p)}</span><span class="${v>.005?'pos':v<-.005?'neg':''}">${Math.abs(v)<.005?'settled':(v>0?'+':'−')+money(Math.abs(v))}</span></div>`}).join('')}</div>`;
+  if(rec.length)h+=`<h2>Repeating bills <small>${money(rec.reduce((a,r)=>a+(r.cycle==='weekly'?r.amount*52/12:r.amount),0))}/month</small></h2><div class="list">${rec.map(r=>`<button class="item" data-act="editrec" data-id="${r.id}"><div class="emo">${catOf(r)[1]}</div><div class="grow"><div class="t">${esc(r.desc)}</div><div class="d">${r.paidBy===ME?'You pay':esc(r.paidBy)+' pays'} · next ${nice(r.next)} · ${money(r.amount/r.among.length)} each</div></div><div class="amt">${money(r.amount)}<small>a ${r.cycle==='weekly'?'week':'month'}</small></div></button>`).join('')}</div><p class="muted" style="margin-top:8px">These add themselves on the date. Tap one to change or stop it.</p>`;
+  h+=`<h2>Balances <small>tap a name for details</small></h2><div class="card" style="padding:6px 18px">${g.people.map(p=>{const v=b[p]||0;return `<button class="bal" data-act="person" data-p="${esc(p)}"><span>${esc(p)}</span><span><span class="${v>.005?'pos':v<-.005?'neg':''}">${Math.abs(v)<.005?'settled':(v>0?'+':'−')+money(Math.abs(v))}</span> <span class="chev">›</span></span></button>`}).join('')}</div>`;
   if(st.length)h+=`<h2>Settle up <small>${st.length} payment${st.length>1?'s':''}</small></h2>`+st.map((x,i)=>`<div class="settle"><div class="who"><span style="font-size:22px">💸</span><div class="grow"><b style="color:var(--text)">${esc(x.from)}</b> ${x.from===ME?'pay':'pays'} <b style="color:var(--text)">${esc(x.to)}</b><br><b style="font-size:17px">${money(x.amount)}</b></div></div><div class="acts"><button class="sbtn share" data-act="shareone" data-i="${i}">↗ Share</button><button class="sbtn paid" data-act="markpaid" data-i="${i}">✓ Mark paid</button></div></div>`).join('');
   else if(g.expenses.length)h+=`<div class="card" style="margin-top:14px;text-align:center">🎉 Everyone's square</div>`;
   const spent={};g.expenses.filter(e=>!e.settle).forEach(e=>{const c=catOf(e)[0];spent[c]=(spent[c]||0)+e.amount});
   const tot=Object.values(spent).reduce((a,v)=>a+v,0);
   if(tot>0)h+=`<h2>Where the money goes <small>${money(tot)}</small></h2><div class="card where" style="padding:8px 18px">${Object.entries(spent).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row"><div class="top"><span>${XCAT[c][1]} ${XCAT[c][2]}</span><span>${money(v)} <small>${Math.round(v/tot*100)}%</small></span></div><div class="bar"><i style="width:${Math.max(2,v/tot*100)}%"></i></div></div>`).join('')}</div>`;
   h+=`<h2>Activity</h2>`+(exp.length?`<div class="list">${exp.map(e=>`<button class="item" data-act="delexp" data-id="${e.id}"><div class="emo">${e.settle?'💸':catOf(e)[1]}</div><div class="grow"><div class="t">${esc(e.desc)}</div><div class="d">${esc(e.paidBy)} paid${e.settle?' '+esc(e.among[0]):''} · ${nice(e.date)}${e.rec?' · 🔁':''}</div></div><div class="amt">${money(e.amount)}<small>${e.settle?'settled':'split '+e.among.length}</small></div></button>`).join('')}</div>`:`<div class="card sub">No expenses yet. Add the first one above.</div>`);
-  h+=`<button class="btn danger" data-act="delgroup" style="margin-top:22px">Delete group</button>`;
+  h+=`<div class="btns" style="margin-top:22px"><button class="btn ghost" data-act="editgroup">✏️ Edit group</button><button class="btn danger" data-act="delgroup">Delete group</button></div>`;
   return h;
 }
 
@@ -402,6 +411,39 @@ function expSheet(g){openSheet(`<h3>Add expense</h3><form data-form="exp"><label
   <label class="check" style="margin-top:6px"><input type="checkbox" name="repeat"> 🔁 Repeats (rent, bills, wifi…)${S.pro||recCount()<FREE_RECURRING?'':' 💎'}</label>
   <div class="two repopts"><div><label class="f">Every</label><select class="inp" name="cycle"><option value="monthly">month</option><option value="weekly">week</option></select></div><div><label class="f">First one on</label><input class="inp" type="date" name="start" value="${iso(today())}"></div></div>
   <button class="btn" style="margin-top:14px">Add expense</button></form>`)}
+
+/* person breakdown */
+function personLines(g,p){const out=[];g.expenses.filter(e=>!e.settle).forEach(e=>{const n=e.among.length;if(!n)return;const sh=e.amount/n,inS=e.among.includes(p);
+  if(e.paidBy===p){const o=e.amount-(inS?sh:0);if(o>.005)out.push({e,kind:'paid',amt:o})}
+  else if(inS)out.push({e,kind:'owes',amt:sh,to:e.paidBy,done:g.expenses.some(x=>x.settle&&x.for===e.id&&x.paidBy===p)})});return out.sort((a,b)=>b.e.date.localeCompare(a.e.date))}
+function personSheet(g,p){const v=balances(g)[p]||0,L=personLines(g,p),st=settle(balances(g)).filter(x=>x.from===p||x.to===p);const me=p===ME;
+  const owes=L.filter(l=>l.kind==='owes'),paid=L.filter(l=>l.kind==='paid');
+  openSheet(`<div class="ptop"><div class="avatar">${esc(p[0].toUpperCase())}</div><div><h3 style="margin:0">${esc(p)}</h3><p class="sub" style="font-size:15px">${Math.abs(v)<.005?'All square 🎉':v<0?(me?'You owe ':'Owes ')+'<b class="neg">'+money(-v)+'</b> overall':(me?'You\'re owed ':'Is owed ')+'<b class="pos">'+money(v)+'</b> overall'}</p></div></div>
+  ${owes.length?`<h2 style="margin-top:18px">${me?'Your':esc(p)+'\'s'} share of bills</h2><div class="card" style="padding:2px 16px">${owes.map(l=>`<div class="line"><div class="emo" style="width:38px;height:38px;font-size:18px">${catOf(l.e)[1]}</div><div class="grow"><div class="t" style="font-size:14.5px">${esc(l.e.desc)}</div><div class="d">${nice(l.e.date)} · ${me?'you owe':'owes'} ${l.to===ME?'you':esc(l.to)} <b style="color:var(--text)">${money(l.amt)}</b></div></div><button class="tick ${l.done?'done':''}" data-act="itempaid" data-id="${l.e.id}" data-p="${esc(p)}">${l.done?'✓ Paid':'Mark paid'}</button></div>`).join('')}</div>`:''}
+  ${paid.length?`<h2>${me?'You':esc(p)} paid for</h2><div class="card" style="padding:2px 16px">${paid.map(l=>`<div class="line"><div class="emo" style="width:38px;height:38px;font-size:18px">${catOf(l.e)[1]}</div><div class="grow"><div class="t" style="font-size:14.5px">${esc(l.e.desc)}</div><div class="d">${nice(l.e.date)} · paid ${money(l.e.amount)}, others' share ${money(l.amt)}</div></div></div>`).join('')}</div>`:''}
+  ${!owes.length&&!paid.length?'<p class="sub" style="margin-top:12px">Nothing here yet.</p>':''}
+  ${st.length?`<div class="btns" style="margin-top:18px"><button class="btn ghost" data-act="sharep" data-p="${esc(p)}">↗ Share</button><button class="btn" data-act="allpaid" data-p="${esc(p)}">✓ Mark all paid</button></div>`:''}
+  <p class="muted" style="margin-top:12px">Mark single bills as paid as ${me?'you pay':'they pay'} them, or settle everything at once.</p>`)}
+function personText(g,p){const L=personLines(g,p).filter(l=>l.kind==='owes'&&!l.done),v=balances(g)[p]||0;
+  return `${g.emoji} ${g.name}: ${p===ME?'what I owe':p+"'s share"}\n\n`+(L.length?L.map(l=>`• ${l.e.desc} (${nice(l.e.date)}): ${money(l.amt)} to ${l.to===ME?'me':l.to}`).join('\n'):'Nothing outstanding')+`\n\n${v<-.005?'Total to pay: '+money(-v):v>.005?'Owed overall: '+money(v):'All square 🎉'}`+(CONFIG.SITE_URL?`\n\nSorted with Brassic: ${CONFIG.SITE_URL}`:'')}
+
+/* edit repeating bill */
+function recSheet(g,r){openSheet(`<h3>Edit repeating bill</h3><form data-form="rec" data-id="${r.id}"><label class="f">What for?</label><input class="inp" name="desc" required maxlength="40" value="${esc(r.desc)}">
+  <label class="f">Category</label><div class="catpick">${XCATS.map(c=>`<label><input type="radio" name="cat" value="${c[0]}" ${catOf(r)[0]===c[0]?'checked':''}><span>${c[1]} ${c[2]}</span></label>`).join('')}</div>
+  <div class="two"><div><label class="f">Amount (£)</label><input class="inp" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required value="${r.amount}"></div>
+  <div><label class="f">Paid by</label><select class="inp" name="paidBy">${g.people.map(p=>`<option ${p===r.paidBy?'selected':''}>${esc(p)}</option>`).join('')}</select></div></div>
+  <div class="two"><div><label class="f">Every</label><select class="inp" name="cycle"><option value="monthly" ${r.cycle!=='weekly'?'selected':''}>month</option><option value="weekly" ${r.cycle==='weekly'?'selected':''}>week</option></select></div><div><label class="f">Next one on</label><input class="inp" type="date" name="next" required value="${r.next}"></div></div>
+  <label class="f">Split between</label>${g.people.map(p=>`<label class="check"><input type="checkbox" name="among" value="${esc(p)}" ${r.among.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}
+  <p class="muted">Changes apply from the next one. Past bills stay as they were.</p>
+  <button class="btn" style="margin-top:10px">Save changes</button>
+  <button type="button" class="btn danger" data-act="delrec" data-id="${r.id}" style="margin-top:10px">Stop repeating</button></form>`)}
+
+/* edit group */
+function editGroupSheet(g){const b=balances(g);openSheet(`<h3>Edit group</h3><form data-form="editgroup"><label class="f">Group name</label><input class="inp" name="name" required maxlength="30" value="${esc(g.name)}">
+  <label class="f">Icon</label>${emoPick(GROUP_EMOJIS.includes(g.emoji)?GROUP_EMOJIS:[g.emoji,...GROUP_EMOJIS],g.emoji)}
+  <label class="f">People</label><div>${g.people.map(p=>`<div class="pplrow"><span>${esc(p)}</span>${p===ME?'<span class="muted">that\'s you</span>':`<button type="button" class="btn sm ghost" data-act="rmperson" data-p="${esc(p)}">Remove</button>`}</div>`).join('')}</div>
+  <label class="f">Add people (comma separated)</label><input class="inp" name="add" placeholder="e.g. Tom, Aisha">
+  <button class="btn" style="margin-top:16px">Save</button></form>`)}
 
 function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off. Yours forever. No subscription (we'd never).</div></div>
   <div class="pro-list"><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📤 Export your data as a spreadsheet</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
@@ -459,6 +501,19 @@ const A={
   newexp:()=>expSheet(S.groups.find(g=>g.id===openGroup)),
   delexp:e=>{ask('Remove this expense?',()=>{const g=S.groups.find(g=>g.id===openGroup);g.expenses=g.expenses.filter(x=>x.id!==e.dataset.id);done('Removed')})},
   markpaid:e=>{const g=S.groups.find(g=>g.id===openGroup);const x=settle(balances(g))[+e.dataset.i];if(!x)return;g.expenses.push({id:uid(),desc:'Settle up',amount:x.amount,paidBy:x.from,among:[x.to],date:iso(today()),settle:true});done('Marked as paid 💸')},
+  gosplit:()=>{tab='split';openGroup=S.groups.length===1?S.groups[0].id:null;render();scrollTo(0,0)},
+  person:e=>personSheet(S.groups.find(g=>g.id===openGroup),e.dataset.p),
+  itempaid:e=>{const g=S.groups.find(g=>g.id===openGroup),p=e.dataset.p,x=g.expenses.find(x=>x.id===e.dataset.id);if(!x)return;
+    const i=g.expenses.findIndex(y=>y.settle&&y.for===x.id&&y.paidBy===p);
+    if(i>=0)g.expenses.splice(i,1);else g.expenses.push({id:uid(),desc:'Paid: '+x.desc,amount:r2(x.amount/x.among.length),paidBy:p,among:[x.paidBy],date:iso(today()),settle:true,for:x.id});
+    save();render();personSheet(g,p);toast(i>=0?'Undone':'Marked as paid 💸')},
+  allpaid:e=>{const g=S.groups.find(g=>g.id===openGroup),p=e.dataset.p;settle(balances(g)).filter(x=>x.from===p||x.to===p).forEach(x=>g.expenses.push({id:uid(),desc:'Settle up',amount:x.amount,paidBy:x.from,among:[x.to],date:iso(today()),settle:true}));save();render();personSheet(g,p);toast('All square 🎉')},
+  sharep:e=>{const g=S.groups.find(g=>g.id===openGroup);shareText(personText(g,e.dataset.p))},
+  editrec:e=>{const g=S.groups.find(g=>g.id===openGroup);recSheet(g,(g.recurring||[]).find(r=>r.id===e.dataset.id))},
+  editgroup:()=>editGroupSheet(S.groups.find(g=>g.id===openGroup)),
+  rmperson:e=>{const g=S.groups.find(g=>g.id===openGroup),p=e.dataset.p,v=balances(g)[p]||0;
+    if(Math.abs(v)>.005){toast(p+' needs to settle up first ('+money(Math.abs(v))+')');return}
+    ask('Remove '+p+' from '+g.name+'?',()=>{g.people=g.people.filter(x=>x!==p);(g.recurring||[]).forEach(r=>r.among=r.among.filter(x=>x!==p));g.recurring=(g.recurring||[]).filter(r=>r.among.length);(g.recurring||[]).forEach(r=>{if(!g.people.includes(r.paidBy))r.paidBy=ME});save();render();editGroupSheet(g);toast(p+' removed')},'Remove')},
   delrec:e=>{ask('Stop this repeating?',()=>{const g=S.groups.find(g=>g.id===openGroup);g.recurring=(g.recurring||[]).filter(r=>r.id!==e.dataset.id);done('Stopped. Past bills are kept')},'Stop repeating')},
   shareone:e=>{const g=S.groups.find(g=>g.id===openGroup);const x=settle(balances(g))[+e.dataset.i];if(!x)return;shareText(`${x.from===ME?'I owe':x.from+' owes'} ${x.to===ME?'me':x.to} ${money(x.amount)} · ${g.emoji} ${g.name}`+(CONFIG.SITE_URL?`\n\nSorted with Brassic: ${CONFIG.SITE_URL}`:''))},
   sharegroup:()=>shareText(groupSummary(S.groups.find(g=>g.id===openGroup))),
@@ -504,6 +559,10 @@ document.addEventListener('submit',e=>{
       const start=d.start||iso(today());g.recurring=g.recurring||[];g.recurring.push({id:uid(),desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,cycle:d.cycle==='weekly'?'weekly':'monthly',next:start,day:parse(start).getDate()});
       rollRecurring();done(start<=iso(today())?'Added. It will repeat every '+(d.cycle==='weekly'?'week':'month'):'Set up. First one on '+nice(start));return}
     g.expenses.push({id:uid(),desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,date:iso(today())});done('Expense added');return}
+  if(k==='rec'){const g=S.groups.find(g=>g.id===openGroup),r=(g.recurring||[]).find(r=>r.id===f.dataset.id);const among=new FormData(f).getAll('among');if(!among.length){toast('Pick at least one person');return}
+    Object.assign(r,{desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,cycle:d.cycle==='weekly'?'weekly':'monthly',next:d.next,day:parse(d.next).getDate()});rollRecurring();done('Saved. Changes apply from '+nice(r.next));return}
+  if(k==='editgroup'){const g=S.groups.find(g=>g.id===openGroup);g.name=d.name.trim();g.emoji=d.emoji||g.emoji;
+    const add=(d.add||'').split(',').map(x=>x.trim()).filter(x=>x&&!['you','me'].includes(x.toLowerCase())&&!g.people.some(p=>p.toLowerCase()===x.toLowerCase()));g.people.push(...add.slice(0,Math.max(0,20-g.people.length)));done(add.length?'Added '+add.join(', '):'Saved');return}
   if(k==='code'){if(codeOk(d.code)){S.pro=true;done('💎 Pro unlocked. Thank you!')}else toast('That code doesn\'t look right');return}
 });
 

@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brassic: your money, sorted</title>
+<meta name="claude:search" content="Brassic is a dark, phone-first money app for young adults. Track subscriptions and their yearly cost, split bills with housemates, and save towards goals with progress rings. A budgeting and bill-splitting app in a bright lime and charcoal style.">
+<meta name="description" content="Track subscriptions, split bills with housemates and smash savings goals. No bank login. Nothing leaves your phone.">
+<meta name="theme-color" content="#0d0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brassic">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#0d0d12;--card:#16161e;--card2:#1e1e29;--line:#2a2a38;--text:#f5f5f7;--mute:#9b9bae;--acc:#c6f432;--ink:#0d0d12;--vio:#8b7cff;--coral:#ff6b5b;--sky:#5ad1ff;--r:22px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100dvh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 8px) 18px calc(env(safe-area-inset-bottom) + 96px)}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:10px 0 14px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;letter-spacing:-.5px}
+.logo i{width:28px;height:28px;border-radius:9px;background:var(--acc);display:grid;place-items:center;font-style:normal;color:var(--ink);font-size:16px}
+.iconbtn{width:42px;height:42px;border-radius:14px;background:var(--card);display:grid;place-items:center;font-size:18px}
+.pill{font-size:11px;font-weight:800;padding:4px 8px;border-radius:99px;background:var(--vio);color:#fff;letter-spacing:.5px}
+h1{font-size:30px;letter-spacing:-1px;margin:6px 0 2px;font-weight:800}
+h2{font-size:18px;margin:26px 0 12px;font-weight:800;letter-spacing:-.3px;display:flex;justify-content:space-between;align-items:center}
+h2 small{font-size:13px;color:var(--mute);font-weight:600}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:12px}
+.hero{background:var(--acc);color:var(--ink);border-radius:28px;padding:22px;position:relative;overflow:hidden;margin-top:14px}
+.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:rgba(13,13,18,.07)}
+.hero .big{font-size:64px;font-weight:900;letter-spacing:-3px;line-height:1}
+.hero .lbl{font-weight:700;font-size:14px;opacity:.75}
+.hero .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.hero .chip{background:rgba(13,13,18,.1);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--card);border-radius:18px;padding:14px 12px}
+.stat b{display:block;font-size:18px;letter-spacing:-.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{font-size:12px;color:var(--mute);font-weight:600}
+.list{background:var(--card);border-radius:var(--r);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.item:last-child{border-bottom:0}
+.emo{width:44px;height:44px;border-radius:14px;background:var(--card2);display:grid;place-items:center;font-size:22px;flex:none}
+.grow{flex:1;min-width:0}
+.t{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d{font-size:12.5px;color:var(--mute);margin-top:2px}
+.amt{font-weight:800;text-align:right;font-size:15px}
+.amt small{display:block;font-size:11.5px;color:var(--mute);font-weight:600}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.tag.soon{background:rgba(255,107,91,.15);color:var(--coral)}
+.tag.cut{background:rgba(139,124,255,.18);color:var(--vio)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;border-radius:18px;background:var(--acc);color:var(--ink);font-weight:800;font-size:16px}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn.danger{background:rgba(255,107,91,.14);color:var(--coral)}
+.btn.sm{padding:10px 14px;font-size:14px;border-radius:14px;width:auto}
+.btns{display:flex;gap:10px;margin-top:12px}
+.btns .btn{flex:1}
+.empty{text-align:center;padding:30px 18px;background:var(--card);border-radius:var(--r);border:1.5px dashed var(--line)}
+.empty .e{font-size:44px}
+.empty p{color:var(--mute);margin:8px 0 16px;font-size:14px;line-height:1.45}
+.insight{background:linear-gradient(135deg,#231f45,#1a1a26);border:1px solid #34306a;border-radius:var(--r);padding:16px 18px;font-size:14.5px;line-height:1.5}
+.insight b{color:var(--acc)}
+.goals-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.goals-row::-webkit-scrollbar{display:none}
+.gmini{flex:none;width:124px;background:var(--card);border-radius:20px;padding:14px;text-align:center}
+.ringwrap{position:relative;display:inline-grid;place-items:center}
+.ringwrap .in{position:absolute;font-size:22px}
+.ringwrap .pct{position:absolute;font-weight:800;font-size:20px}
+.goal{display:flex;gap:16px;align-items:center}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.qchip{background:var(--card);border:1px solid var(--line);padding:8px 12px;border-radius:99px;font-size:13.5px;font-weight:600}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;padding:9px;border-radius:11px;font-weight:700;font-size:13.5px;color:var(--mute)}
+.seg button.on{background:var(--card2);color:var(--text)}
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(440px,calc(100% - 28px));background:rgba(30,30,41,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:24px;display:flex;padding:6px;z-index:5}
+nav.tabs[hidden]{display:none}
+nav.tabs button{flex:1;padding:8px 0 6px;border-radius:18px;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:20px;filter:grayscale(1);opacity:.7}
+nav.tabs button.on{background:var(--acc);color:var(--ink)}
+nav.tabs button.on span{filter:none;opacity:1}
+#sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(480px,100%);max-height:92dvh;overflow:auto;background:var(--card);border-radius:28px 28px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 22px);transition:transform .28s cubic-bezier(.2,.9,.3,1),visibility 0s .28s;visibility:hidden;z-index:11}
+body.sheet #sheetbg{opacity:1;pointer-events:auto}
+body.sheet #sheet{transform:translate(-50%,0);visibility:visible;transition:transform .28s cubic-bezier(.2,.9,.3,1)}
+.grab{width:40px;height:5px;background:var(--line);border-radius:9px;margin:4px auto 14px}
+#sheet h3{font-size:22px;margin:0 0 16px;letter-spacing:-.5px}
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:14px 0 6px}
+.inp{width:100%;background:var(--card2);border:1.5px solid transparent;border-radius:14px;padding:14px;font-size:16px;outline:none}
+.inp:focus{border-color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.emopick{display:flex;flex-wrap:wrap;gap:6px}
+.emopick label{cursor:pointer}
+.emopick input{display:none}
+.emopick span{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--card2);font-size:20px;border:2px solid transparent}
+.emopick input:checked+span{border-color:var(--acc)}
+.check{display:flex;align-items:center;gap:10px;padding:10px 0;font-weight:600}
+.check input{width:22px;height:22px;accent-color:var(--acc)}
+.people{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}
+.person{background:var(--card2);padding:6px 10px;border-radius:99px;font-size:13px;font-weight:700}
+.bal{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600;font-size:14.5px}
+.bal:last-child{border-bottom:0}
+.pos{color:var(--acc)}.neg{color:var(--coral)}
+.settle{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:8px;font-size:14px}
+.settle .grow b{color:var(--acc)}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-250%);background:var(--text);color:var(--ink);padding:12px 18px;border-radius:99px;font-weight:700;font-size:14px;transition:transform .25s;z-index:20;white-space:nowrap}
+#toast.on{transform:translate(-50%,0)}
+.onb{min-height:calc(100dvh - 40px);display:flex;flex-direction:column;justify-content:center}
+.onb .mark{width:76px;height:76px;border-radius:24px;background:var(--acc);color:var(--ink);display:grid;place-items:center;font-size:40px;font-weight:900;margin-bottom:22px;transform:rotate(-6deg)}
+.onb h1{font-size:44px;line-height:1.02;letter-spacing:-2px}
+.onb h1 em{font-style:normal;color:var(--acc)}
+.feat{display:flex;gap:12px;align-items:center;margin:10px 0;color:var(--mute);font-weight:600;font-size:14.5px}
+.feat b{width:34px;height:34px;border-radius:11px;background:var(--card);display:grid;place-items:center;font-size:17px}
+.pro-hero{background:linear-gradient(140deg,var(--vio),#5b4bd6);border-radius:24px;padding:22px;color:#fff;margin-bottom:14px}
+.pro-hero .price{font-size:40px;font-weight:900;letter-spacing:-1.5px}
+.pro-list div{padding:9px 0;font-weight:600;border-bottom:1px solid var(--line);font-size:14.5px}
+.swatches{display:flex;gap:10px}
+.swatches button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}
+.swatches button.on{border-color:var(--text)}
+.banner{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:12px;font-size:14px;font-weight:600}
+.muted{color:var(--mute);font-size:12.5px;line-height:1.5}
+a{color:var(--acc)}
+.fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="nav" hidden>
+  <button data-tab="home"><span>🏠</span>Home</button>
+  <button data-tab="subs"><span>🔁</span>Subs</button>
+  <button data-tab="split"><span>🧾</span>Split</button>
+  <button data-tab="goals"><span>🎯</span>Goals</button>
+</nav>
+<div id="sheetbg"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script>
+/* ============ CONFIG — edit these when you launch ============ */
+const CONFIG={
+  PRO_URL:'https://buy.stripe.com/dRm00k5WU77C8XZ7nv4ZG00',            // Your Stripe / Lemon Squeezy payment link goes here
+  PRO_PRICE:'£3.99',
+  SITE_URL:'https://getbrassic-bit.github.io/Brassic/',           // Your live site address, used on share cards
+  VERSION:'1.0.0'
+};
+/* ============================================================ */
+
+const KEY='brassic.v1';
+const FREE_GOALS=2, FREE_GROUPS=1;
+const EMOJIS=['📺','🎵','🎮','🎬','📦','💪','🍔','📱','☁️','📰','🚗','🏠','💡','🎓','✈️','💻','👟','🎧','🐶','✨'];
+const GOAL_EMOJIS=['✈️','🎧','💻','🚗','🏠','🎓','👟','🎮','📱','🎉','🛟','💍','🏝️','🎸','📷','✨'];
+const GROUP_EMOJIS=['🏠','🍕','✈️','🎉','🛒','⚡','🎓','🏖️'];
+const QUICK=[['Netflix','📺'],['Spotify','🎵'],['Disney+','🎬'],['Amazon Prime','📦'],['Game Pass','🎮'],['PS Plus','🎮'],['Apple Music','🎵'],['YouTube Premium','📺'],['Gym','💪'],['iCloud','☁️'],['Phone','📱']];
+const CATS=['Entertainment','Music','Gaming','Fitness','Food','Phone & internet','Software','Shopping','Other'];
+const ACCENTS=['#c6f432','#5ad1ff','#ff8fd0','#ffb347','#8b7cff'];
+const ME='You';
+
+const def=()=>({v:1,onboarded:false,name:'',payday:25,subs:[],goals:[],groups:[],pro:false,accent:'#c6f432',hideInstall:false});
+let S=load();
+let tab='home', openGroup=null, deferredInstall=null;
+
+function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(def(),JSON.parse(r))}catch(e){}return def()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GBP=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'});
+const GBP0=new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP',maximumFractionDigits:0});
+const money=n=>GBP.format(n||0);
+const money0=n=>Math.abs(n)>=1000?GBP0.format(n):GBP.format(n||0);
+const r2=n=>Math.round((+n||0)*100)/100;
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const daysUntil=s=>Math.round((parse(s)-today())/864e5);
+const nice=s=>parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const when=n=>n===0?'today':n===1?'tomorrow':n<0?Math.abs(n)+'d ago':'in '+n+' days';
+function addCycle(s,c){const d=parse(s);if(c==='weekly')d.setDate(d.getDate()+7);else if(c==='yearly')d.setFullYear(d.getFullYear()+1);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return iso(d)}
+const perMonth=s=>s.cycle==='weekly'?s.amount*52/12:s.cycle==='yearly'?s.amount/12:s.amount;
+const perYear=s=>perMonth(s)*12;
+const cycleLbl={weekly:'week',monthly:'month',yearly:'year'};
+function rollSubs(){const t=iso(today());S.subs.forEach(s=>{let g=0;while(s.next<t&&g++<600)s.next=addCycle(s.next,s.cycle)})}
+function nextPayday(){const t=today(),pd=+S.payday||25;const mk=(y,m)=>new Date(y,m,Math.min(pd,new Date(y,m+1,0).getDate()));let d=mk(t.getFullYear(),t.getMonth());if(d<t)d=mk(t.getFullYear(),t.getMonth()+1);return d}
+function ring(p,s=64,w=7,c='var(--acc)'){const r=(s-w)/2,C=2*Math.PI*r,o=C*(1-Math.min(1,Math.max(0,p)));return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle cx="${s/2}" cy="${s/2}" r="${r}" stroke="var(--line)" stroke-width="${w}" fill="none"/><circle cx="${s/2}" cy="${s/2}" r="${r}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 ${s/2} ${s/2})" style="transition:stroke-dashoffset .6s"/></svg>`}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+function setAccent(){document.documentElement.style.setProperty('--acc',S.accent||'#c6f432')}
+const totalMonthly=()=>S.subs.reduce((a,s)=>a+perMonth(s),0);
+const totalSaved=()=>S.goals.reduce((a,g)=>a+g.saved,0);
+
+/* ---------- splits ---------- */
+function balances(g){const b={};g.people.forEach(p=>b[p]=0);g.expenses.forEach(e=>{const n=e.among.length;if(!n)return;b[e.paidBy]=(b[e.paidBy]||0)+e.amount;const sh=e.amount/n;e.among.forEach(p=>b[p]=(b[p]||0)-sh)});return b}
+function settle(b){const cr=[],db=[];for(const[p,v]of Object.entries(b)){if(v>.005)cr.push([p,v]);else if(v<-.005)db.push([p,-v])}cr.sort((a,b)=>b[1]-a[1]);db.sort((a,b)=>b[1]-a[1]);const out=[];let i=0,j=0;while(i<db.length&&j<cr.length){const a=Math.min(db[i][1],cr[j][1]);out.push({from:db[i][0],to:cr[j][0],amount:r2(a)});db[i][1]-=a;cr[j][1]-=a;if(db[i][1]<.005)i++;if(cr[j][1]<.005)j++}return out}
+const myNet=()=>S.groups.reduce((a,g)=>a+(balances(g)[ME]||0),0);
+
+/* ---------- Pro codes (v1: offline check) ---------- */
+function codeSum(x){let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i)*(i+3))%1296;return h.toString(36).toUpperCase().padStart(2,'0')}
+function codeOk(c){const m=/^BRASS-([A-Z0-9]{5})-([A-Z0-9]{2})$/.exec((c||'').trim().toUpperCase());return !!m&&codeSum(m[1])===m[2]}
+
+/* ---------- render ---------- */
+function render(){
+  setAccent();
+  const nav=$('#nav');
+  if(!S.onboarded){nav.hidden=true;$('#app').innerHTML=vOnboard();return}
+  nav.hidden=false;
+  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('#app').innerHTML=header()+'<div class="fade">'+V[tab]()+'</div>';
+}
+function header(){return `<header class="top"><div class="logo"><i>B</i>Brassic ${S.pro?'<span class="pill">PRO</span>':''}</div><div style="display:flex;gap:8px">${S.pro?'':'<button class="iconbtn" data-act="pro" aria-label="Get Pro">💎</button>'}<button class="iconbtn" data-act="settings" aria-label="Settings">⚙️</button></div></header>`}
+
+function vOnboard(){return `<div class="onb fade">
+<div class="mark">B</div>
+<h1>Your money,<br><em>sorted.</em></h1>
+<p class="sub" style="margin:12px 0 22px;font-size:16px">Know what's leaving your account, split bills without the awkward chats, and actually hit your goals.</p>
+<div class="feat"><b>🔁</b>See every subscription and what it costs you a year</div>
+<div class="feat"><b>🧾</b>Split rent, bills and takeaways with your mates</div>
+<div class="feat"><b>🎯</b>Save for the stuff you actually want</div>
+<div class="feat"><b>🔒</b>No bank login. Nothing leaves your phone.</div>
+<form data-form="onboard" style="margin-top:20px">
+<label class="f">What should we call you?</label><input class="inp" name="name" placeholder="Your first name" maxlength="20" autocomplete="given-name">
+<label class="f">What day of the month do you get paid?</label><input class="inp" name="payday" type="number" min="1" max="31" value="25" inputmode="numeric">
+<button class="btn" style="margin-top:20px">Let's go →</button></form></div>`}
+
+const V={
+home(){
+  const pd=nextPayday(),dleft=Math.round((pd-today())/864e5);
+  const m=totalMonthly(),net=myNet();
+  const hr=new Date().getHours(),greet=hr<12?'Morning':hr<18?'Afternoon':'Evening';
+  const up=S.subs.filter(s=>daysUntil(s.next)<=14).sort((a,b)=>a.next.localeCompare(b.next));
+  const dueBefore=S.subs.filter(s=>parse(s.next)<=pd).reduce((a,s)=>a+s.amount,0);
+  let h=`<p class="sub">${greet}${S.name?', '+esc(S.name):''} 👋</p>
+  <div class="hero"><div class="lbl">Payday</div><div class="big">${dleft===0?'Today!':dleft}</div><div class="lbl">${dleft===0?'Treat yourself (a bit) 🎉':(dleft===1?'day to go':'days to go')+' · '+pd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
+  <div class="row"><div class="chip">🔁 ${money(dueBefore)} in subs before then</div></div></div>
+  <div class="stats"><div class="stat"><span>Subs / year</span><b style="color:var(--coral)">${money0(m*12)}</b></div>
+  <div class="stat"><span>Saved</span><b style="color:var(--vio)">${money0(totalSaved())}</b></div>
+  <div class="stat"><span>${net<-.005?'You owe':'Owed to you'}</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></div></div>`;
+  if(deferredInstall&&!S.hideInstall)h+=`<button class="banner" data-act="install" style="width:100%;text-align:left"><span style="font-size:22px">📲</span><span class="grow">Add Brassic to your home screen</span><span class="pos">Install</span></button>`;
+  else if(isIOS()&&!standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><span class="grow">Install: tap <b>Share</b> then <b>Add to Home Screen</b></span><button data-act="hideinstall" class="muted">✕</button></div>`;
+  const ins=insight();if(ins)h+=`<h2>Brassic says</h2><div class="insight">${ins}</div>`;
+  h+=`<h2>Coming up <small>next 14 days</small></h2>`;
+  h+=up.length?`<div class="list">${up.map(subRow).join('')}</div>`:`<div class="card sub">Nothing due in the next two weeks. ${S.subs.length?'Nice. 😌':'<a href="#" data-act="tab" data-v="subs">Add your subscriptions →</a>'}</div>`;
+  h+=`<h2>Goals <small><a href="#" data-act="tab" data-v="goals">See all</a></small></h2>`;
+  h+=S.goals.length?`<div class="goals-row">${S.goals.map(g=>`<button class="gmini" data-act="addmoney" data-id="${g.id}"><div class="ringwrap">${ring(g.saved/g.target,76,8)}<span class="in">${g.emoji}</span></div><div class="t" style="margin-top:8px;font-size:13.5px">${esc(g.name)}</div><div class="d">${Math.floor(Math.min(1,g.saved/g.target)*100)}%</div></button>`).join('')}</div>`:`<div class="card sub">No goals yet. <a href="#" data-act="newgoal">Start saving for something →</a></div>`;
+  return h;
+},
+subs(){
+  const m=totalMonthly();
+  const list=[...S.subs].sort((a,b)=>a.next.localeCompare(b.next));
+  let h=`<h1>Subscriptions</h1><p class="sub">${S.subs.length} active · ${money(m)}/month</p>`;
+  if(S.subs.length){
+    h+=`<div class="hero" style="background:var(--coral);color:#fff"><div class="lbl">That's a year of</div><div class="big">${money0(m*12)}</div><div class="lbl">${weeklyEquiv(m*12)}</div></div>`;
+    h+=`<h2>All subs <small>by next payment</small></h2><div class="list">${list.map(subRow).join('')}</div>`;
+    h+=`<div class="btns"><button class="btn" data-act="newsub">+ Add</button><button class="btn ghost" data-act="ics">📅 Add to calendar</button></div>`;
+    h+=`<p class="muted" style="margin-top:10px">Tip: “Add to calendar” puts every payment in your phone's calendar with a reminder the day before. Free, and it works even when Brassic is closed.</p>`;
+  }else{
+    h+=`<div class="empty" style="margin-top:16px"><div class="e">🔁</div><b>What's quietly draining your account?</b><p>Add your subscriptions and see what they really cost you each year. Most people are surprised.</p><button class="btn" data-act="newsub">+ Add a subscription</button></div>`;
+  }
+  h+=`<h2>Quick add</h2><div class="chips">${QUICK.map(([n,e])=>`<button class="qchip" data-act="newsub" data-name="${esc(n)}" data-emoji="${e}">${e} ${esc(n)}</button>`).join('')}</div>`;
+  return h;
+},
+split(){
+  if(openGroup){const g=S.groups.find(x=>x.id===openGroup);if(g)return groupView(g);openGroup=null}
+  let h=`<h1>Split</h1><p class="sub">Bills, rent, takeaways. Who owes who, sorted.</p>`;
+  if(!S.groups.length)return h+`<div class="empty" style="margin-top:16px"><div class="e">🧾</div><b>No more “who owes who?”</b><p>Make a group for your house, a trip or a night out. Add what people paid and Brassic works out the fewest payments to square up.</p><button class="btn" data-act="newgroup">+ New group</button></div>`;
+  h+=`<h2>Your groups</h2><div class="list">${S.groups.map(g=>{const b=balances(g)[ME]||0;const tot=g.expenses.filter(e=>!e.settle).reduce((a,e)=>a+e.amount,0);return `<button class="item" data-act="opengroup" data-id="${g.id}"><div class="emo">${g.emoji}</div><div class="grow"><div class="t">${esc(g.name)}</div><div class="d">${g.people.length} people · ${money(tot)} spent</div></div><div class="amt ${b>.005?'pos':b<-.005?'neg':''}">${Math.abs(b)<.005?'Settled':money(Math.abs(b))}<small>${b>.005?'owed to you':b<-.005?'you owe':'✓'}</small></div></button>`}).join('')}</div>`;
+  h+=`<div class="btns"><button class="btn" data-act="newgroup">+ New group</button></div>`;
+  return h;
+},
+goals(){
+  let h=`<h1>Goals</h1><p class="sub">${S.goals.length?money(totalSaved())+' saved so far':'Save for the stuff you actually want.'}</p>`;
+  if(!S.goals.length)return h+`<div class="empty" style="margin-top:16px"><div class="e">🎯</div><b>What are you saving for?</b><p>Festival tickets, a new laptop, a trip, a safety net. Set a target and Brassic tells you how much to put away each week.</p><button class="btn" data-act="newgoal">+ New goal</button></div>`;
+  h+=S.goals.map(g=>{const p=Math.min(1,g.saved/g.target);const left=Math.max(0,g.target-g.saved);let plan='';
+    if(g.deadline&&left>0){const d=daysUntil(g.deadline);plan=d>0?`${money(left/Math.max(1,d/7))}/week to hit it by ${nice(g.deadline)}`:`Deadline passed. ${money(left)} to go`}
+    else if(left<=0)plan='🎉 Goal smashed!';else plan=`${money(left)} to go`;
+    return `<div class="card"><div class="goal"><div class="ringwrap">${ring(p,84,9)}<span class="pct" style="font-size:17px">${Math.floor(p*100)}%</span></div><div class="grow"><div class="t" style="font-size:17px">${g.emoji} ${esc(g.name)}</div><div class="d" style="font-size:14px;margin-top:4px"><b style="color:var(--text)">${money(g.saved)}</b> of ${money(g.target)}</div><div class="d">${plan}</div></div></div>
+    <div class="btns"><button class="btn sm" data-act="addmoney" data-id="${g.id}" style="flex:2">+ Add money</button><button class="btn sm ghost" data-act="sharegoal" data-id="${g.id}">Share</button><button class="btn sm ghost" data-act="editgoal" data-id="${g.id}">Edit</button></div></div>`}).join('');
+  h+=`<button class="btn ghost" data-act="newgoal" style="margin-top:4px">+ New goal</button>`;
+  if(!S.pro&&S.goals.length>=FREE_GOALS)h+=`<p class="muted" style="text-align:center;margin-top:10px">Free plan: ${FREE_GOALS} goals. <a href="#" data-act="pro">Unlimited with Pro</a></p>`;
+  return h;
+}};
+
+function subRow(s){const d=daysUntil(s.next);return `<button class="item" data-act="editsub" data-id="${s.id}"><div class="emo">${s.emoji}</div><div class="grow"><div class="t">${esc(s.name)}${d<=3?'<span class="tag soon">'+(d<=0?'TODAY':d+'D')+'</span>':''}${s.cut?'<span class="tag cut">CUT?</span>':''}</div><div class="d">${money(s.amount)}/${cycleLbl[s.cycle]} · ${nice(s.next)}, ${when(d)}</div></div><div class="amt">${money0(perYear(s))}<small>a year</small></div></button>`}
+function weeklyEquiv(y){const opts=[[35,'cinema trips 🍿'],[12,'meal deals 🥪'],[60,'gig tickets 🎤'],[5,'pints 🍺']];const[p,l]=opts[Math.floor(y)%opts.length];const n=Math.floor(y/p);return n>=2?`or about ${n} ${l}`:'per year'}
+function insight(){
+  if(S.subs.length){const top=[...S.subs].sort((a,b)=>perYear(b)-perYear(a))[0];const cut=S.subs.filter(s=>s.cut);
+    if(cut.length){const c=cut.reduce((a,s)=>a+perYear(s),0);return `You've flagged <b>${cut.length}</b> sub${cut.length>1?'s':''} to cut. Cancelling ${cut.length>1?'them':'it'} frees up <b>${money0(c)}</b> a year.${S.goals[0]?' That could go straight into '+esc(S.goals[0].emoji+' '+S.goals[0].name)+'.':''}`}
+    const g=S.goals.find(g=>g.saved<g.target);
+    if(g)return `Your priciest sub is <b>${esc(top.name)}</b> at ${money0(perYear(top))} a year. Pausing it would cover <b>${Math.min(100,Math.round(perYear(top)/(g.target-g.saved)*100))}%</b> of what's left for ${esc(g.emoji+' '+g.name)}.`;
+    return `Your priciest sub is <b>${esc(top.name)}</b>, costing <b>${money0(perYear(top))}</b> a year. Still using it? Tap it and flag it to cut.`}
+  if(S.goals.length)return `Small and often wins. Even <b>£5 a week</b> is <b>£260</b> a year.`;
+  return null;
+}
+function groupView(g){const b=balances(g),st=settle(b);const exp=[...g.expenses].reverse();
+  let h=`<button class="sub" data-act="closegroup" style="font-weight:700;padding:4px 0">← All groups</button><h1>${g.emoji} ${esc(g.name)}</h1><div class="people">${g.people.map(p=>`<span class="person">${esc(p)}</span>`).join('')}</div>`;
+  h+=`<div class="btns"><button class="btn" data-act="newexp">+ Add expense</button><button class="btn ghost" data-act="sharegroup" style="flex:.6">Share</button></div>`;
+  h+=`<h2>Balances</h2><div class="card" style="padding:6px 18px">${g.people.map(p=>{const v=b[p]||0;return `<div class="bal"><span>${esc(p)}</span><span class="${v>.005?'pos':v<-.005?'neg':''}">${Math.abs(v)<.005?'settled':(v>0?'+':'−')+money(Math.abs(v))}</span></div>`}).join('')}</div>`;
+  if(st.length)h+=`<h2>Settle up <small>${st.length} payment${st.length>1?'s':''}</small></h2>`+st.map((x,i)=>`<div class="settle"><span style="font-size:20px">💸</span><div class="grow"><b style="color:var(--text)">${esc(x.from)}</b> pays <b style="color:var(--text)">${esc(x.to)}</b><br><b>${money(x.amount)}</b></div><button class="btn sm ghost" data-act="markpaid" data-i="${i}">Paid ✓</button></div>`).join('');
+  else if(g.expenses.length)h+=`<div class="card" style="margin-top:14px;text-align:center">🎉 Everyone's square</div>`;
+  h+=`<h2>Activity</h2>`+(exp.length?`<div class="list">${exp.map(e=>`<button class="item" data-act="delexp" data-id="${e.id}"><div class="emo">${e.settle?'💸':'🧾'}</div><div class="grow"><div class="t">${esc(e.desc)}</div><div class="d">${esc(e.paidBy)} paid${e.settle?' '+esc(e.among[0]):''} · ${nice(e.date)}</div></div><div class="amt">${money(e.amount)}<small>${e.settle?'settled':'split '+e.among.length}</small></div></button>`).join('')}</div>`:`<div class="card sub">No expenses yet. Add the first one above.</div>`);
+  h+=`<button class="btn danger" data-act="delgroup" style="margin-top:22px">Delete group</button>`;
+  return h;
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;document.body.classList.add('sheet');const f=$('#sheet input:not([type=radio]):not([type=checkbox])');if(f&&!f.value&&window.innerWidth>700)f.focus()}
+let _ask=null;
+function ask(msg,fn,yes='Delete'){_ask=fn;openSheet(`<h3>${esc(msg)}</h3><p class="sub">This can't be undone.</p><div class="btns"><button class="btn ghost" data-act="askno">Cancel</button><button class="btn danger" data-act="askyes">${esc(yes)}</button></div>`)}
+function closeSheet(){document.body.classList.remove('sheet')}
+const emoPick=(set,cur,name='emoji')=>`<div class="emopick">${set.map(e=>`<label><input type="radio" name="${name}" value="${e}" ${e===cur?'checked':''}><span>${e}</span></label>`).join('')}</div>`;
+
+function subSheet(s,preset={}){const n=!s;s=s||{name:preset.name||'',emoji:preset.emoji||'📺',amount:'',cycle:'monthly',next:iso(today()),cat:'Entertainment',cut:false};
+  const em=EMOJIS.includes(s.emoji)?EMOJIS:[s.emoji,...EMOJIS];
+  openSheet(`<h3>${n?'New subscription':'Edit subscription'}</h3><form data-form="sub" data-id="${s.id||''}">
+  <label class="f">Name</label><input class="inp" name="name" value="${esc(s.name)}" required maxlength="40" placeholder="e.g. Netflix">
+  <div class="two"><div><label class="f">Price (£)</label><input class="inp" name="amount" type="number" step="0.01" min="0" inputmode="decimal" value="${s.amount}" required placeholder="0.00"></div>
+  <div><label class="f">Every</label><select class="inp" name="cycle">${['weekly','monthly','yearly'].map(c=>`<option value="${c}" ${c===s.cycle?'selected':''}>${cycleLbl[c]}</option>`).join('')}</select></div></div>
+  <div class="two"><div><label class="f">Next payment</label><input class="inp" name="next" type="date" value="${s.next}" required></div>
+  <div><label class="f">Category</label><select class="inp" name="cat">${CATS.map(c=>`<option ${c===s.cat?'selected':''}>${c}</option>`).join('')}</select></div></div>
+  <label class="f">Icon</label>${emoPick(em,s.emoji)}
+  <label class="check"><input type="checkbox" name="cut" ${s.cut?'checked':''}> Thinking of cancelling this</label>
+  <button class="btn" style="margin-top:8px">${n?'Add subscription':'Save'}</button>
+  ${n?'':`<button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
+
+function goalSheet(g){const n=!g;if(n&&!S.pro&&S.goals.length>=FREE_GOALS)return proSheet('More goals');g=g||{name:'',emoji:'✈️',target:'',saved:0,deadline:''};
+  openSheet(`<h3>${n?'New goal':'Edit goal'}</h3><form data-form="goal" data-id="${g.id||''}">
+  <label class="f">Saving for…</label><input class="inp" name="name" value="${esc(g.name)}" required maxlength="40" placeholder="e.g. Festival tickets">
+  <div class="two"><div><label class="f">Target (£)</label><input class="inp" name="target" type="number" step="0.01" min="1" inputmode="decimal" value="${g.target}" required></div>
+  <div><label class="f">Already saved (£)</label><input class="inp" name="saved" type="number" step="0.01" min="0" inputmode="decimal" value="${g.saved}"></div></div>
+  <label class="f">By when? (optional)</label><input class="inp" name="deadline" type="date" value="${g.deadline||''}">
+  <label class="f">Icon</label>${emoPick(GOAL_EMOJIS,g.emoji)}
+  <button class="btn" style="margin-top:18px">${n?'Create goal':'Save'}</button>
+  ${n?'':`<button type="button" class="btn danger" data-act="delgoal" data-id="${g.id}" style="margin-top:10px">Delete goal</button>`}</form>`)}
+
+function moneySheet(g){openSheet(`<h3>${g.emoji} ${esc(g.name)}</h3><p class="sub">${money(g.saved)} of ${money(g.target)}</p><form data-form="money" data-id="${g.id}">
+  <label class="f">Amount (£)</label><input class="inp" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="10.00">
+  <div class="chips" style="margin-top:10px">${[5,10,20,50].map(v=>`<button type="button" class="qchip" data-act="fill" data-v="${v}">£${v}</button>`).join('')}</div>
+  <div class="btns"><button class="btn" name="dir" value="in">+ Add</button><button class="btn ghost" name="dir" value="out" style="flex:.6">− Take out</button></div></form>`)}
+
+function groupSheet(){if(!S.pro&&S.groups.length>=FREE_GROUPS)return proSheet('More groups');
+  openSheet(`<h3>New group</h3><form data-form="group"><label class="f">Group name</label><input class="inp" name="name" required maxlength="30" placeholder="e.g. 14 Elm Road">
+  <label class="f">Who's in it? (comma separated, you're added automatically)</label><input class="inp" name="people" required placeholder="Jess, Sam, Priya">
+  <label class="f">Icon</label>${emoPick(GROUP_EMOJIS,'🏠')}<button class="btn" style="margin-top:18px">Create group</button></form>`)}
+
+function expSheet(g){openSheet(`<h3>Add expense</h3><form data-form="exp"><label class="f">What for?</label><input class="inp" name="desc" required maxlength="40" placeholder="e.g. Electric bill">
+  <div class="two"><div><label class="f">Amount (£)</label><input class="inp" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required></div>
+  <div><label class="f">Paid by</label><select class="inp" name="paidBy">${g.people.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div></div>
+  <label class="f">Split between</label>${g.people.map(p=>`<label class="check"><input type="checkbox" name="among" value="${esc(p)}" checked> ${esc(p)}</label>`).join('')}
+  <button class="btn" style="margin-top:10px">Add expense</button></form>`)}
+
+function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off. Yours forever. No subscription (we'd never).</div></div>
+  <div class="pro-list"><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🎨 Colour themes</div><div>📤 Export your data as a spreadsheet</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
+  ${CONFIG.PRO_URL?`<a class="btn" href="${esc(CONFIG.PRO_URL)}" target="_blank" rel="noopener" style="margin-top:16px;text-decoration:none">Get Pro for ${CONFIG.PRO_PRICE}</a>`:`<div class="btn ghost" style="margin-top:16px;opacity:.6">Pro checkout opening soon</div>`}
+  <form data-form="code" style="margin-top:16px"><label class="f">Already bought it? Enter your code</label><div style="display:flex;gap:8px"><input class="inp" name="code" placeholder="BRASS-XXXXX-XX" autocapitalize="characters" style="text-transform:uppercase"><button class="btn sm">Unlock</button></div></form>`)}
+
+function settingsSheet(){openSheet(`<h3>Settings</h3><form data-form="settings"><div class="two"><div><label class="f">Name</label><input class="inp" name="name" value="${esc(S.name)}" maxlength="20"></div><div><label class="f">Payday (day)</label><input class="inp" name="payday" type="number" min="1" max="31" value="${S.payday}"></div></div><button class="btn" style="margin-top:12px">Save</button></form>
+  <label class="f" style="margin-top:22px">Theme ${S.pro?'':'(Pro)'}</label><div class="swatches">${ACCENTS.map(c=>`<button data-act="accent" data-v="${c}" style="background:${c}" class="${c===S.accent?'on':''}" aria-label="Theme colour"></button>`).join('')}</div>
+  <label class="f" style="margin-top:22px">Your data</label><div class="btns" style="margin-top:0"><button class="btn sm ghost" data-act="backup" style="flex:1">Backup</button><button class="btn sm ghost" data-act="restore" style="flex:1">Restore</button><button class="btn sm ghost" data-act="csv" style="flex:1">CSV ${S.pro?'':'💎'}</button></div>
+  <input type="file" id="restorefile" accept="application/json" hidden>
+  <p class="muted" style="margin-top:12px">🔒 Everything you add stays on this device. No account, no bank login, no tracking. Back up now and then, and back up before you switch phones.</p>
+  ${S.pro?'<p class="muted">💎 Pro unlocked. Thank you!</p>':'<button class="btn" data-act="pro" style="margin-top:8px">💎 Get Brassic Pro</button>'}
+  <button class="btn danger" data-act="reset" style="margin-top:12px">Delete all my data</button>
+  <p class="muted" style="text-align:center;margin-top:14px">Brassic v${CONFIG.VERSION} · <a href="privacy.html">Privacy</a> · <a href="mailto:getbrassic@gmail.com">Contact</a><br>getbrassic@gmail.com</p>`)}
+
+/* ---------- share / export ---------- */
+function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function icsEscape(s){return String(s).replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n')}
+function makeICS(){const st=new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';const fr={weekly:'WEEKLY',monthly:'MONTHLY',yearly:'YEARLY'};
+  const ev=S.subs.map(s=>['BEGIN:VEVENT','UID:'+s.id+'@brassic','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+s.next.replace(/-/g,''),'RRULE:FREQ='+fr[s.cycle],'SUMMARY:'+icsEscape('💸 '+s.name+' · '+money(s.amount)),'DESCRIPTION:'+icsEscape('Tracked in Brassic. Still using it?'),'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:'+icsEscape(s.name+' renews tomorrow'),'END:VALARM','END:VEVENT'].join('\r\n'));
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Brassic//Subscriptions//EN','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n')}
+async function shareText(text){try{if(navigator.share){await navigator.share({text});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(text);toast('Copied. Paste it in the group chat')}catch(e){toast('Could not share')}}
+function goalCard(g){const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const acc=S.accent||'#c6f432';
+  x.fillStyle='#0d0d12';x.fillRect(0,0,W,H);x.fillStyle=acc;x.globalAlpha=.08;x.beginPath();x.arc(W-80,120,320,0,7);x.fill();x.globalAlpha=1;
+  const p=Math.min(1,g.saved/g.target),cx=W/2,cy=600,r=300;x.lineCap='round';x.lineWidth=46;x.strokeStyle='#2a2a38';x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+  x.strokeStyle=acc;x.beginPath();x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.max(.001,p)*Math.PI*2);x.stroke();
+  x.textAlign='center';x.fillStyle='#f5f5f7';x.font='900 200px system-ui,sans-serif';x.fillText(Math.floor(p*100)+'%',cx,cy+70);
+  x.font='800 64px system-ui,sans-serif';x.fillText((p>=1?'Smashed it: ':'Saving for ')+g.emoji,cx,1060);x.fillStyle=acc;x.font='900 76px system-ui,sans-serif';x.fillText(g.name.slice(0,22),cx,1150);
+  x.fillStyle='#9b9bae';x.font='700 38px system-ui,sans-serif';x.fillText('brassic · your money, sorted'+(CONFIG.SITE_URL?' · '+CONFIG.SITE_URL.replace(/^https?:\/\//,''):''),cx,1280);
+  x.fillStyle=acc;x.beginPath();x.roundRect?x.roundRect(80,80,96,96,28):x.rect(80,80,96,96);x.fill();x.fillStyle='#0d0d12';x.font='900 64px system-ui,sans-serif';x.fillText('B',128,152);return c}
+async function shareGoal(g){const c=goalCard(g);c.toBlob(async b=>{const f=new File([b],'brassic-goal.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Saving with Brassic'+(CONFIG.SITE_URL?' '+CONFIG.SITE_URL:'')});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='brassic-goal.png';a.click();toast('Image saved. Post it to your story')},'image/png')}
+function groupSummary(g){const st=settle(balances(g));return `${g.emoji} ${g.name}: who owes who\n\n`+(st.length?st.map(x=>`• ${x.from} → ${x.to}: ${money(x.amount)}`).join('\n'):'Everyone is square 🎉')+`\n\nSorted with Brassic${CONFIG.SITE_URL?': '+CONFIG.SITE_URL:''}`}
+function toCSV(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['Type','Name','Amount','Detail','Date']];
+  S.subs.forEach(s=>rows.push(['Subscription',s.name,s.amount,'per '+cycleLbl[s.cycle],s.next]));S.goals.forEach(g=>rows.push(['Goal',g.name,g.saved,'target '+g.target,g.deadline||'']));
+  S.groups.forEach(g=>g.expenses.forEach(e=>rows.push(['Split: '+g.name,e.desc,e.amount,'paid by '+e.paidBy,e.date])));return rows.map(r=>r.map(q).join(',')).join('\n')}
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+
+/* ---------- events ---------- */
+const A={
+  tab:e=>{tab=e.dataset.v;openGroup=null;render();scrollTo(0,0)},
+  settings:()=>settingsSheet(), pro:()=>proSheet(),
+  newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji}),
+  editsub:e=>subSheet(S.subs.find(s=>s.id===e.dataset.id)),
+  delsub:e=>{ask('Delete this subscription?',()=>{S.subs=S.subs.filter(s=>s.id!==e.dataset.id);done('Deleted')})},
+  newgoal:()=>goalSheet(), editgoal:e=>goalSheet(S.goals.find(g=>g.id===e.dataset.id)),
+  delgoal:e=>{ask('Delete this goal?',()=>{S.goals=S.goals.filter(g=>g.id!==e.dataset.id);done('Goal deleted')})},
+  addmoney:e=>moneySheet(S.goals.find(g=>g.id===e.dataset.id)),
+  sharegoal:e=>shareGoal(S.goals.find(g=>g.id===e.dataset.id)),
+  fill:e=>{$('#sheet [name=amt]').value=e.dataset.v},
+  newgroup:()=>groupSheet(),
+  opengroup:e=>{openGroup=e.dataset.id;render();scrollTo(0,0)},
+  closegroup:()=>{openGroup=null;render()},
+  newexp:()=>expSheet(S.groups.find(g=>g.id===openGroup)),
+  delexp:e=>{ask('Remove this expense?',()=>{const g=S.groups.find(g=>g.id===openGroup);g.expenses=g.expenses.filter(x=>x.id!==e.dataset.id);done('Removed')})},
+  markpaid:e=>{const g=S.groups.find(g=>g.id===openGroup);const x=settle(balances(g))[+e.dataset.i];if(!x)return;g.expenses.push({id:uid(),desc:'Settle up',amount:x.amount,paidBy:x.from,among:[x.to],date:iso(today()),settle:true});done('Marked as paid 💸')},
+  sharegroup:()=>shareText(groupSummary(S.groups.find(g=>g.id===openGroup))),
+  delgroup:()=>{ask('Delete this group and all its expenses?',()=>{S.groups=S.groups.filter(g=>g.id!==openGroup);openGroup=null;done('Group deleted')})},
+  ics:()=>{download('brassic-subscriptions.ics',makeICS(),'text/calendar');toast('Open the file to add to your calendar')},
+  accent:e=>{if(!S.pro){proSheet('Themes');return}S.accent=e.dataset.v;save();render();settingsSheet()},
+  backup:()=>{download('brassic-backup-'+iso(today())+'.json',JSON.stringify(S),'application/json');toast('Backup saved')},
+  restore:()=>$('#restorefile').click(),
+  csv:()=>{if(!S.pro){proSheet('Spreadsheet export');return}download('brassic-export.csv',toCSV(),'text/csv')},
+  reset:()=>{ask('Delete everything?',()=>{const p=S.pro;S=def();S.pro=p;save();closeSheet();tab='home';render()})},
+  install:async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;render()},
+  askyes:()=>{const f=_ask;_ask=null;if(f)f()},askno:()=>closeSheet(),
+  hideinstall:()=>{S.hideInstall=true;save();render()}
+};
+function done(msg){save();closeSheet();render();if(msg)toast(msg)}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab]');if(t){A.tab({dataset:{v:t.dataset.tab}});return}
+  const a=e.target.closest('[data-act]');if(a&&A[a.dataset.act]){e.preventDefault();A[a.dataset.act](a)}
+});
+$('#sheetbg').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('change',e=>{if(e.target.id!=='restorefile')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.subs))throw 0;S=Object.assign(def(),d);rollSubs();done('Restored ✓')}).catch(()=>toast('That file is not a Brassic backup'))});
+
+document.addEventListener('submit',e=>{
+  const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();
+  const d=Object.fromEntries(new FormData(f));
+  if(k==='onboard'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));S.onboarded=true;save();render();return}
+  if(k==='settings'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));done('Saved');return}
+  if(k==='sub'){const o={name:d.name.trim(),emoji:d.emoji||'✨',amount:r2(d.amount),cycle:d.cycle,next:d.next,cat:d.cat,cut:!!d.cut};
+    const id=f.dataset.id;if(id)Object.assign(S.subs.find(s=>s.id===id),o);else S.subs.push({id:uid(),...o});rollSubs();done(id?'Saved':'Added '+o.name);return}
+  if(k==='goal'){const o={name:d.name.trim(),emoji:d.emoji||'✨',target:r2(d.target),saved:r2(d.saved),deadline:d.deadline||''};
+    const id=f.dataset.id;if(id)Object.assign(S.goals.find(g=>g.id===id),o);else S.goals.push({id:uid(),...o});done(id?'Saved':'Goal created 🎯');return}
+  if(k==='money'){const g=S.goals.find(g=>g.id===f.dataset.id);const amt=r2(d.amt);const dir=e.submitter&&e.submitter.value==='out'?-1:1;const before=g.saved;g.saved=r2(Math.max(0,g.saved+dir*amt));
+    done(dir>0?(before<g.target&&g.saved>=g.target?'🎉 GOAL SMASHED!':'+'+money(amt)+' saved'):'Taken out');return}
+  if(k==='group'){const people=[ME,...[...new Set(d.people.split(',').map(s=>s.trim()).filter(s=>s&&s.toLowerCase()!=='you'&&s.toLowerCase()!=='me'))].slice(0,19)];
+    if(people.length<2){toast('Add at least one other person');return}const g={id:uid(),name:d.name.trim(),emoji:d.emoji||'🏠',people,expenses:[]};S.groups.push(g);openGroup=g.id;tab='split';done('Group created');return}
+  if(k==='exp'){const g=S.groups.find(g=>g.id===openGroup);const among=new FormData(f).getAll('among');if(!among.length){toast('Pick at least one person');return}
+    g.expenses.push({id:uid(),desc:d.desc.trim(),amount:r2(d.amount),paidBy:d.paidBy,among,date:iso(today())});done('Expense added');return}
+  if(k==='code'){if(codeOk(d.code)){S.pro=true;done('💎 Pro unlocked. Thank you!')}else toast('That code doesn\'t look right');return}
+});
+
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.onboarded&&tab==='home')render()});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const qp=new URLSearchParams(location.search);if(qp.get('code')&&codeOk(qp.get('code'))){S.pro=true;save();history.replaceState(null,'',location.pathname);setTimeout(()=>toast('💎 Pro unlocked. Thank you!'),300)}
+rollSubs();save();render();
+</script>
+</body>
+</html>

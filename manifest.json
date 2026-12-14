@@ -2,7 +2,7 @@
   "name": "Brassic: your money, sorted",
   "short_name": "Brassic",
   "description": "Track subscriptions, split bills and smash savings goals. Nothing leaves your phone.",
-  "start_url": "./",
+  "start_url": "app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

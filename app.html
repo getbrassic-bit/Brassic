@@ -191,7 +191,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic-bit.github.io/Brassic/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.7.0'
+  VERSION:'1.8.0'
 };
 /* ============================================================ */
 
@@ -235,6 +235,43 @@ const BI={
     return `<p class="bi-p">Brassic is made for your phone. Open this link on your phone, then add it to your home screen:</p><p class="bi-link">${link}</p><button class="bi-btn ghost" data-bi="copy">Copy link</button>`;
   }
 };
+
+/* Minimal .xlsx writer (no library): sheets of rows -> zipped SpreadsheetML */
+const XL=(()=>{
+  const enc=new TextEncoder();
+  const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}})();
+  function zip(files){const parts=[],cd=[];let off=0;
+    for(const f of files){const name=enc.encode(f.name),data=enc.encode(f.data),crc=CRC(data);
+      const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+      parts.push(new Uint8Array(h.buffer),name,data);
+      const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+      cd.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length}
+    const cdSize=cd.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+    return new Blob([...parts,...cd,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+  const x=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+  const col=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s};
+  const serial=iso=>{const[y,m,d]=iso.split('-').map(Number);return (Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5};
+  // cell: string | number | {money:n} | {date:'YYYY-MM-DD'} | {pct:n} | null ; header row = first row (bold)
+  function cell(v,ref,bold){if(v==null||v==='')return '';
+    if(typeof v==='number')return `<c r="${ref}"${bold?' s="1"':''}><v>${isFinite(v)?v:0}</v></c>`;
+    if(typeof v==='object'){if('money' in v)return `<c r="${ref}" s="${v.bold?4:2}"><v>${Math.round((+v.money||0)*100)/100}</v></c>`;
+      if('date' in v)return v.date?`<c r="${ref}" s="3"><v>${serial(v.date)}</v></c>`:'';
+      if('pct' in v)return `<c r="${ref}" s="5"><v>${+v.pct||0}</v></c>`;
+      if('b' in v)return `<c r="${ref}" t="inlineStr" s="1"><is><t xml:space="preserve">${x(v.b)}</t></is></c>`}
+    return `<c r="${ref}" t="inlineStr"${bold?' s="1"':''}><is><t xml:space="preserve">${x(v)}</t></is></c>`}
+  function sheet(rows,widths){const body=rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>cell(v,col(j)+(i+1),i===0)).join('')}</row>`).join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${(widths||[]).map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`}
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3"><numFmt numFmtId="164" formatCode="&quot;£&quot;#,##0.00;[Red]\\-&quot;£&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="dd/mm/yyyy"/><numFmt numFmtId="166" formatCode="0%"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/><xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  function book(sheets){const files=[];
+    files.push({name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`});
+    files.push({name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`});
+    files.push({name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${x(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`});
+    files.push({name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`});
+    files.push({name:'xl/styles.xml',data:styles});
+    sheets.forEach((s,i)=>files.push({name:`xl/worksheets/sheet${i+1}.xml`,data:sheet(s.rows,s.widths)}));
+    return zip(files)}
+  return {book};
+})();
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -399,7 +436,9 @@ spend(){
   <div class="bal" style="font-weight:800"><span>= Left this month</span><span class="${c.left<0?'neg':'pos'}">${money(c.left)}</span></div></div>
   <p class="muted" style="margin-top:8px">Yearly subs are spread over 12 months. Shared bills count your share only. Your share of one-off group spending (meals, shops) counts as spent automatically.</p>`;
   const sp=[...c.inPeriod].reverse();
+  const xbtn=`<button class="btn ghost" data-act="xlsx" style="margin-top:22px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>`;
   if(sp.length)h+=`<h2>Spent this month <small>tap to remove or open</small></h2><div class="list">${sp.map(x=>x.g?`<button class="item" data-act="opengroupfrom" data-id="${x.g}"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · ${esc(x.grp)} ›</div></div><div class="amt">${money(x.amt)}</div></button>`:`<button class="item" data-act="delspend" data-id="${x.id}"><div class="emo">💸</div><div class="grow"><div class="t">${esc(x.note||'Spent')}</div><div class="d">${nice(x.date)}</div></div><div class="amt">${money(x.amt)}</div></button>`).join('')}</div>`;
+  h+=xbtn;
   return h;
 },
 split(){
@@ -594,14 +633,14 @@ function mealText(){const v=mealVals();if(!v||!v.total)return '';return `🍽️
 
 function installSheet(){openSheet(`<h3>📲 Add Brassic to your home screen</h3>${BI.html(!!deferredInstall,(CONFIG.SITE_URL||location.href.replace(/app\.html.*$/,''))+'app.html')}<button class="bi-btn ghost" data-act="closesheet">Maybe later</button>`)}
 function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off. Yours forever. No subscription (we'd never).</div></div>
-  <div class="pro-list"><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📤 Export your data as a spreadsheet</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
+  <div class="pro-list"><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
   ${CONFIG.PRO_URL?`<a class="btn" href="${esc(CONFIG.PRO_URL)}" target="_blank" rel="noopener" style="margin-top:16px;text-decoration:none">Get Pro for ${CONFIG.PRO_PRICE}</a>`:`<div class="btn ghost" style="margin-top:16px;opacity:.6">Pro checkout opening soon</div>`}
   ${CONFIG.VERIFY_URL?'<p class="muted" style="text-align:center;margin-top:10px">Pro unlocks on this phone straight after payment.</p>':''}
 `)}
 
 function settingsSheet(){openSheet(`<h3>Settings</h3><form data-form="settings"><div class="two"><div><label class="f">Name</label><input class="inp" name="name" value="${esc(S.name)}" maxlength="20"></div><div><label class="f">Payday (day)</label><input class="inp" name="payday" type="number" min="1" max="31" value="${S.payday}"></div></div><button class="btn" style="margin-top:12px">Save</button></form>
   <label class="f" style="margin-top:22px">Theme ${S.pro?'':'(Pro)'}</label><div class="swatches">${ACCENTS.map(c=>`<button data-act="accent" data-v="${c}" style="background:${c}" class="${c===S.accent?'on':''}" aria-label="Theme colour"></button>`).join('')}</div>
-  <label class="f" style="margin-top:22px">Your data</label><div class="btns" style="margin-top:0"><button class="btn sm ghost" data-act="backup" style="flex:1">Backup</button><button class="btn sm ghost" data-act="restore" style="flex:1">Restore</button><button class="btn sm ghost" data-act="csv" style="flex:1">CSV ${S.pro?'':'💎'}</button></div>
+  <label class="f" style="margin-top:22px">Your data</label><div class="btns" style="margin-top:0"><button class="btn sm ghost" data-act="backup" style="flex:1">Backup</button><button class="btn sm ghost" data-act="restore" style="flex:1">Restore</button></div><button class="btn ghost" data-act="xlsx" style="margin-top:8px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>
   <input type="file" id="restorefile" accept="application/json" hidden>
   <p class="muted" style="margin-top:12px">🔒 Everything you add stays on this device. No account, no bank login, no tracking. Back up now and then, and back up before you switch phones.</p>
   ${S.pro?'<p class="muted">💎 Pro unlocked. Thank you!</p>':'<button class="btn" data-act="pro" style="margin-top:8px">💎 Get Brassic Pro</button>'}
@@ -625,6 +664,48 @@ function goalCard(g){const W=1080,H=1350,c=document.createElement('canvas');c.wi
   x.fillStyle=acc;x.beginPath();x.roundRect?x.roundRect(80,80,96,96,28):x.rect(80,80,96,96);x.fill();x.fillStyle='#0d0d12';x.font='900 64px system-ui,sans-serif';x.fillText('B',128,152);return c}
 async function shareGoal(g){const c=goalCard(g);c.toBlob(async b=>{const f=new File([b],'brassic-goal.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Saving with Brassic'+(CONFIG.SITE_URL?' '+CONFIG.SITE_URL:'')});return}}catch(e){if(e.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='brassic-goal.png';a.click();toast('Image saved. Post it to your story')},'image/png')}
 function groupSummary(g){const st=settle(balances(g));return `${g.emoji} ${g.name}: who owes who\n\n`+(st.length?st.map(x=>`• ${x.from} → ${x.to}: ${money(x.amount)}`).join('\n'):'Everyone is square 🎉')+`\n\nSorted with Brassic${CONFIG.SITE_URL?': '+CONFIG.SITE_URL:''}`}
+function exportBook(){const M=S.money||{},c=safeCalc(),sheets=[],mon=n=>({money:n});
+  // Summary
+  const sum=[['Brassic summary',''],['Exported',{date:iso(today())}],['Name',S.name||''],['Payday (day of month)',S.payday]];
+  if(c){sum.push(['',''],[{b:'This pay month'},`${nice(iso(c.start))} to ${nice(iso(c.end))}`],['Money in',mon(c.income)],['Bills & subscriptions',mon(c.fixed)],['Goal savings',mon(c.goals)],['Safety buffer',mon(c.buffer)],[{b:'Spending money'},{money:c.monthly,bold:true}],['Spent so far',mon(c.spent)],[{b:'Left this month'},{money:c.left,bold:true}],['Days until payday',c.daysLeft],['Safe to spend per day',mon(Math.max(0,c.perDay))])}
+  else sum.push(['',''],['Add your pay in the Spend tab to see your monthly budget here.','']);
+  sum.push(['',''],['Subscriptions per year',mon(totalMonthly()*12)],['Saved towards goals',mon(totalSaved())]);
+  sheets.push({name:'Summary',rows:sum,widths:[30,26]});
+  // Monthly budget
+  const bud=[['Item','Type','Per month']];(M.incomes||[]).forEach(x=>bud.push([x.name+' ('+ordinal(x.day)+')','Money in',mon(+x.amount)]));
+  S.subs.forEach(x=>bud.push([x.name,'Subscription',mon(-perMonth(x))]));
+  S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(r.among.includes(ME))bud.push([r.desc+' (your share, '+g.name+')','Shared bill',mon(-shareOf(r,ME)*(r.cycle==='weekly'?52/12:1))])}));
+  if(c&&c.goals>.005)bud.push(['Goal savings','Saving',mon(-c.goals)]);if(c&&c.buffer>0)bud.push(['Safety buffer','Saving',mon(-c.buffer)]);
+  if(c)bud.push([{b:'Spending money'},'',{money:c.monthly,bold:true}]);
+  sheets.push({name:'Monthly budget',rows:bud,widths:[40,16,14]});
+  // Spending
+  const sp=[['Date','What','Amount','Where from']];
+  const all=[...(M.spends||[]).map(x=>({date:x.date,note:x.note||'Spent',amt:x.amt,src:x.pre?'Before tracking':'Logged'}))];
+  S.groups.forEach(g=>g.expenses.forEach(e=>{if(e.settle||e.rec)return;const sh=shareOf(e,ME);if(sh>.005)all.push({date:e.date,note:e.desc+' (your share)',amt:sh,src:'Group: '+g.name})}));
+  all.sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>sp.push([{date:x.date},x.note,mon(x.amt),x.src]));
+  sheets.push({name:'Spending',rows:sp,widths:[12,36,12,26]});
+  // Subscriptions
+  const sb=[['Name','Category','Price','Every','Per month','Per year','Next payment','Thinking of cancelling']];
+  S.subs.forEach(x=>sb.push([x.name,x.cat||'',mon(x.amount),cycleLbl[x.cycle],mon(perMonth(x)),mon(perYear(x)),{date:x.next},x.cut?'Yes':'']));
+  if(S.subs.length)sb.push([{b:'Total'},'','','',{money:totalMonthly(),bold:true},{money:totalMonthly()*12,bold:true},'','']);
+  sheets.push({name:'Subscriptions',rows:sb,widths:[22,16,11,9,12,12,14,12]});
+  // Groups
+  const gr=[['Group','Date','What','Category','Amount','Paid by','Split between','Your share','Type']];
+  S.groups.forEach(g=>[...g.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>gr.push([g.name,{date:e.date},e.desc,e.settle?'':catOf(e)[2],mon(e.amount),e.paidBy,e.settle?'→ '+e.among[0]:e.among.join(', ')+(e.cov&&e.cov.length?' (covered: '+e.cov.join(', ')+')':''),e.settle?'':mon(shareOf(e,ME)),e.settle?'Payment':e.rec?'Repeating bill':'One-off'])));
+  sheets.push({name:'Groups',rows:gr,widths:[18,12,24,13,11,10,30,11,14]});
+  // Balances
+  const bl=[['Group','Person','Balance','Meaning']];
+  S.groups.forEach(g=>{const b=balances(g);g.people.forEach(p=>{const v=b[p]||0;bl.push([g.name,p,mon(v),Math.abs(v)<.005?'Settled':v>0?'Is owed':'Owes'])})});
+  sheets.push({name:'Balances',rows:bl,widths:[18,14,12,10]});
+  // Goals
+  const go=[['Goal','Target','Saved','Left','Done','Deadline']];
+  S.goals.forEach(g=>go.push([g.name,mon(g.target),mon(g.saved),mon(Math.max(0,g.target-g.saved)),{pct:Math.min(1,g.saved/g.target)},{date:g.deadline||''}]));
+  sheets.push({name:'Goals',rows:go,widths:[24,11,11,11,8,12]});
+  return XL.book(sheets)}
+async function exportXlsx(){if(!S.pro){proSheet('Export to spreadsheet');return}
+  const blob=exportBook(),name='Brassic-'+iso(today())+'.xlsx';
+  try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})&&/android|iphone|ipad/i.test(navigator.userAgent)){await navigator.share({files:[f],title:'Brassic export'});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800);toast('Spreadsheet saved 📊')}
 function toCSV(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['Type','Name','Amount','Detail','Date']];
   S.subs.forEach(s=>rows.push(['Subscription',s.name,s.amount,'per '+cycleLbl[s.cycle],s.next]));S.goals.forEach(g=>rows.push(['Goal',g.name,g.saved,'target '+g.target,g.deadline||'']));
   S.groups.forEach(g=>g.expenses.forEach(e=>rows.push(['Split: '+g.name,e.desc,e.amount,'paid by '+e.paidBy,e.date])));return rows.map(r=>r.map(q).join(',')).join('\n')}
@@ -688,6 +769,7 @@ const A={
   accent:e=>{if(!S.pro){proSheet('Themes');return}S.accent=e.dataset.v;save();render();settingsSheet()},
   backup:()=>{download('brassic-backup-'+iso(today())+'.json',JSON.stringify(S),'application/json');toast('Backup saved')},
   restore:()=>$('#restorefile').click(),
+  xlsx:()=>exportXlsx(),
   csv:()=>{if(!S.pro){proSheet('Spreadsheet export');return}download('brassic-export.csv',toCSV(),'text/csv')},
   reset:()=>{ask('Delete everything?',()=>{const p=S.pro;S=def();S.pro=p;save();closeSheet();tab='home';render()})},
   installsheet:()=>installSheet(),

@@ -1,7 +1,7 @@
 // Brassic service worker: makes the app load instantly and work offline.
 // Bump VERSION whenever you change any file so phones pick up the update.
-const VERSION = 'brassic-1.0.0';
-const FILES = ['./', './index.html', './manifest.json', './privacy.html', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const VERSION = 'brassic-1.1.0',
+const FILES = ['./', './'./index.html', './app.html', './manifest.json', './privacy.html', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== VERSION).map(n => caches.delete(n)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

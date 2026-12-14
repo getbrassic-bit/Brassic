@@ -855,7 +855,7 @@ function scanResults(r){scanRes=r;const rows=r.found.map((f,i)=>({...f,dup:dupOf
   <p class="sub">${r.count} transactions · ${nice(r.from)} to ${nice(r.to)}</p>
   ${rows.length?'':`<p class="muted" style="margin-top:10px">Try a longer period (2–3 months) so Brassic can see payments repeat.</p>`}
   <form data-form="scanadd">
-  ${r.pay&&noPay?`<label class="check" style="background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:14px"><input type="checkbox" name="setpay" checked> <span>💰 Looks like your pay: <b>${money(r.pay.amount)}</b> around the <b>${ordinal(r.pay.day)}</b>. Use it for Safe to spend</span></label>`:''}
+  ${r.pay&&noPay?`<label class="check" style="background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:14px"><input type="checkbox" name="setpay" checked> <span>💰 Looks like you're paid <b>${money(r.pay.amount)}</b> around the <b>${ordinal(r.pay.day)}</b>. Use this for Safe to spend</span></label>`:''}
   <div style="margin-top:8px">${rows.map(f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox" name="pick" value="${f.i}" ${f.dup?'':'checked'} aria-label="Add ${esc(f.name)}">
    <div><input class="inp" name="n${f.i}" value="${esc(f.name)}" maxlength="40" aria-label="Name">
    <div class="meta"><span>${f.emoji} ${f.vary?'~':''}${money(f.amount)} a ${f.cycle==='weekly'?'week':f.cycle==='yearly'?'year':'month'} · next ${nice(f.next)}</span>

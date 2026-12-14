@@ -31,6 +31,21 @@ h1,h2,h3{letter-spacing:-.03em;line-height:1.05;margin:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:17px 26px;border-radius:18px;background:var(--acc);color:var(--ink);font-weight:800;font-size:17px;text-decoration:none;min-height:54px}
 .btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
 .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.bi-p{color:var(--mute);font-size:15px;line-height:1.5;margin:0 0 14px}
+.bi-steps{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
+.bi-steps li{display:flex;gap:12px;align-items:center;background:var(--card2,#1e1e29);border-radius:16px;padding:13px 14px;font-size:15px;line-height:1.4}
+.bi-steps li>span{flex:1;min-width:0}
+.bi-steps li>b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--ink);display:grid;place-items:center;font-weight:900;font-size:14px}
+.bi-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:18px;background:var(--acc);color:var(--ink);font-weight:800;font-size:16px;border:0;cursor:pointer;margin-top:10px;font-family:inherit;text-decoration:none}
+.bi-btn.ghost{background:var(--card2,#1e1e29);color:var(--text)}
+.bi-link{background:var(--card2,#1e1e29);border-radius:14px;padding:12px;font-weight:700;word-break:break-all;margin:0}
+.bi-wrap{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.bi-wrap.on{display:flex}
+.bi-box{width:min(480px,100%);max-height:92dvh;overflow:auto;background:var(--card);border-radius:28px 28px 0 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 22px);animation:biup .25s ease}
+.bi-box h3{font-size:23px;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bi-x{background:var(--card2,#1e1e29);border:0;color:var(--text);width:40px;height:40px;border-radius:12px;font-size:18px;cursor:pointer;flex:none}
+@keyframes biup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+:root{--card2:#1e1e29}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -219,5 +234,54 @@ footer a{color:var(--mute)}
 </section>
 <footer><div class="wrap"><span>© 2026 Brassic · Made in the UK 🇬🇧</span><span><a href="privacy.html">Privacy</a> · <a href="mailto:getbrassic@gmail.com">getbrassic@gmail.com</a></span></div></footer>
 
+<div class="bi-wrap" id="bi" role="dialog" aria-modal="true" aria-labelledby="bi-title"><div class="bi-box"><h3 id="bi-title"><span>📲 Get Brassic on your phone</span><button class="bi-x" data-bi="close" aria-label="Close">✕</button></h3><div id="bi-body"></div><a class="bi-btn ghost" href="app.html" data-bi="open">Just open it in my browser →</a></div></div>
+<script>
+{
+/* Brassic install guide: shared by landing page and app */
+const BI={
+  ua:navigator.userAgent,
+  inApp(){return /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|Snapchat|LinkedInApp|Twitter/i.test(this.ua)},
+  appName(){const m=this.ua.match(/Instagram|TikTok|musical_ly|Bytedance|Snapchat|FBAN|FBAV|LinkedInApp|Twitter/i);if(!m)return 'this app';const n=m[0].toLowerCase();return n.startsWith('fb')?'Facebook':/tiktok|musical|byte/.test(n)?'TikTok':n==='linkedinapp'?'LinkedIn':m[0]},
+  ios(){return /iphone|ipad|ipod/i.test(this.ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)},
+  android(){return /android/i.test(this.ua)},
+  samsung(){return /SamsungBrowser/i.test(this.ua)},
+  standalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},
+  shareIcon:'<svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M10 14V2M5.5 6.5 10 2l4.5 4.5"/><path d="M6 9H3.5A1.5 1.5 0 0 0 2 10.5v8A1.5 1.5 0 0 0 3.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 16.5 9H14"/></svg>',
+  steps(list){return '<ol class="bi-steps">'+list.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('')+'</ol>'},
+  html(canPrompt,link){
+    if(this.inApp())return `<p class="bi-p">You've opened Brassic inside ${this.appName()}. Its built-in browser can't add apps to your home screen.</p>`+
+      this.steps([`Tap <b>⋯</b> or <b>⋮</b> in the top corner`,`Choose <b>Open in browser</b> (or <b>Open in ${this.ios()?'Safari':'Chrome'}</b>)`,`Tap <b>Open the app</b> again, then add it to your home screen`])+
+      `<button class="bi-btn ghost" data-bi="copy">Or copy the link</button>`;
+    if(canPrompt)return `<p class="bi-p">Get Brassic on your home screen. It opens full screen and works offline, just like a normal app.</p><button class="bi-btn" data-bi="prompt">📲 Add to home screen</button>`;
+    if(this.ios())return `<p class="bi-p">Get Brassic on your home screen in 3 taps. It opens full screen and works offline.</p>`+
+      this.steps([`Tap the <b>Share</b> button ${this.shareIcon} ${/CriOS|FxiOS/.test(this.ua)?'(top right, by the address bar)':'(bottom of the screen in Safari)'}`,`Scroll down and tap <b>Add to Home Screen</b> ➕`,`Tap <b>Add</b>. Brassic is now on your home screen 🎉`]);
+    if(this.android())return `<p class="bi-p">Get Brassic on your home screen. It opens full screen and works offline.</p>`+
+      this.steps(this.samsung()?[`Tap the <b>☰</b> menu at the bottom right`,`Tap <b>Add page to</b>, then <b>Home screen</b>`,`Tap <b>Add</b> 🎉`]:[`Tap <b>⋮</b> in the top right corner`,`Tap <b>Add to Home screen</b> or <b>Install app</b>`,`Tap <b>Install</b> (or <b>Add</b>) 🎉`]);
+    return `<p class="bi-p">Brassic is made for your phone. Open this link on your phone, then add it to your home screen:</p><p class="bi-link">${link}</p><button class="bi-btn ghost" data-bi="copy">Copy link</button>`;
+  }
+};
+
+let deferred=null;const KEY='brassic.installSeen',wrap=document.getElementById('bi'),body=document.getElementById('bi-body');
+const appLink=location.origin+location.pathname.replace(/[^/]*$/,'')+'app.html';
+const seen=()=>{try{return localStorage.getItem(KEY)==='1'}catch(e){return false}};
+const markSeen=()=>{try{localStorage.setItem(KEY,'1')}catch(e){}};
+function show(){body.innerHTML=BI.html(!!deferred,appLink);wrap.classList.add('on')}
+function hide(){wrap.classList.remove('on')}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+document.addEventListener('click',async e=>{
+  const a=e.target.closest('a[href="app.html"]');
+  if(a&&!a.dataset.bi&&!BI.standalone()&&!seen()){e.preventDefault();show();return}
+  const b=e.target.closest('[data-bi]');if(!b)return;const k=b.dataset.bi;
+  if(k==='close'){hide()}
+  if(k==='open'){markSeen()}
+  if(k==='prompt'&&deferred){deferred.prompt();const r=await deferred.userChoice;deferred=null;markSeen();
+    body.innerHTML=r&&r.outcome==='accepted'?'<p class="bi-p" style="font-size:17px;color:var(--text)">🎉 <b>Done!</b> Brassic is on your home screen. Open it from there.</p>':BI.html(false,appLink)}
+  if(k==='copy'){try{await navigator.clipboard.writeText(appLink);b.textContent='Link copied ✓'}catch(err){b.textContent=appLink}}
+});
+wrap.addEventListener('click',e=>{if(e.target===wrap)hide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
 </body>
 </html>

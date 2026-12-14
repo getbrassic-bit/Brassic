@@ -161,6 +161,14 @@ form:not(:has([name=repeat]:checked)) .repopts{display:none}
 .muted{color:var(--mute);font-size:12.5px;line-height:1.5}
 a{color:var(--acc)}
 .fade{animation:fade .25s ease}
+.bi-p{color:var(--mute);font-size:15px;line-height:1.5;margin:0 0 14px}
+.bi-steps{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
+.bi-steps li{display:flex;gap:12px;align-items:center;background:var(--card2,#1e1e29);border-radius:16px;padding:13px 14px;font-size:15px;line-height:1.4}
+.bi-steps li>span{flex:1;min-width:0}
+.bi-steps li>b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--ink);display:grid;place-items:center;font-weight:900;font-size:14px}
+.bi-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:18px;background:var(--acc);color:var(--ink);font-weight:800;font-size:16px;border:0;cursor:pointer;margin-top:10px;font-family:inherit;text-decoration:none}
+.bi-btn.ghost{background:var(--card2,#1e1e29);color:var(--text)}
+.bi-link{background:var(--card2,#1e1e29);border-radius:14px;padding:12px;font-weight:700;word-break:break-all;margin:0}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
 </head>
@@ -183,7 +191,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic-bit.github.io/Brassic/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.5.1'
+  VERSION:'1.6.0'
 };
 /* ============================================================ */
 
@@ -203,6 +211,30 @@ let tab='home', openGroup=null, deferredInstall=null;
 
 function load(){try{const r=localStorage.getItem(KEY);if(r)return Object.assign(def(),JSON.parse(r))}catch(e){}return def()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* Brassic install guide: shared by landing page and app */
+const BI={
+  ua:navigator.userAgent,
+  inApp(){return /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|Snapchat|LinkedInApp|Twitter/i.test(this.ua)},
+  appName(){const m=this.ua.match(/Instagram|TikTok|musical_ly|Bytedance|Snapchat|FBAN|FBAV|LinkedInApp|Twitter/i);if(!m)return 'this app';const n=m[0].toLowerCase();return n.startsWith('fb')?'Facebook':/tiktok|musical|byte/.test(n)?'TikTok':n==='linkedinapp'?'LinkedIn':m[0]},
+  ios(){return /iphone|ipad|ipod/i.test(this.ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)},
+  android(){return /android/i.test(this.ua)},
+  samsung(){return /SamsungBrowser/i.test(this.ua)},
+  standalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true},
+  shareIcon:'<svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M10 14V2M5.5 6.5 10 2l4.5 4.5"/><path d="M6 9H3.5A1.5 1.5 0 0 0 2 10.5v8A1.5 1.5 0 0 0 3.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 16.5 9H14"/></svg>',
+  steps(list){return '<ol class="bi-steps">'+list.map((s,i)=>`<li><b>${i+1}</b><span>${s}</span></li>`).join('')+'</ol>'},
+  html(canPrompt,link){
+    if(this.inApp())return `<p class="bi-p">You've opened Brassic inside ${this.appName()}. Its built-in browser can't add apps to your home screen.</p>`+
+      this.steps([`Tap <b>⋯</b> or <b>⋮</b> in the top corner`,`Choose <b>Open in browser</b> (or <b>Open in ${this.ios()?'Safari':'Chrome'}</b>)`,`Tap <b>Open the app</b> again, then add it to your home screen`])+
+      `<button class="bi-btn ghost" data-bi="copy">Or copy the link</button>`;
+    if(canPrompt)return `<p class="bi-p">Get Brassic on your home screen. It opens full screen and works offline, just like a normal app.</p><button class="bi-btn" data-bi="prompt">📲 Add to home screen</button>`;
+    if(this.ios())return `<p class="bi-p">Get Brassic on your home screen in 3 taps. It opens full screen and works offline.</p>`+
+      this.steps([`Tap the <b>Share</b> button ${this.shareIcon} ${/CriOS|FxiOS/.test(this.ua)?'(top right, by the address bar)':'(bottom of the screen in Safari)'}`,`Scroll down and tap <b>Add to Home Screen</b> ➕`,`Tap <b>Add</b>. Brassic is now on your home screen 🎉`]);
+    if(this.android())return `<p class="bi-p">Get Brassic on your home screen. It opens full screen and works offline.</p>`+
+      this.steps(this.samsung()?[`Tap the <b>☰</b> menu at the bottom right`,`Tap <b>Add page to</b>, then <b>Home screen</b>`,`Tap <b>Add</b> 🎉`]:[`Tap <b>⋮</b> in the top right corner`,`Tap <b>Add to Home screen</b> or <b>Install app</b>`,`Tap <b>Install</b> (or <b>Add</b>) 🎉`]);
+    return `<p class="bi-p">Brassic is made for your phone. Open this link on your phone, then add it to your home screen:</p><p class="bi-link">${link}</p><button class="bi-btn ghost" data-bi="copy">Copy link</button>`;
+  }
+};
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -326,8 +358,7 @@ home(){
     <div class="mbar">${seg(c.fixed,'var(--coral)')}${seg(c.goals+c.buffer,'var(--vio)')}${seg(c.spent+(c.owe>.005?c.owe:0),'#6b6b80')}${seg(Math.max(0,c.left),'var(--acc)')}</div>
     <div class="mgrid"><div><span>In</span><b>${GBP0.format(c.income)}</b></div><div><span><i style="background:var(--coral)"></i>Bills</span><b>${GBP0.format(c.fixed)}</b></div>${c.goals+c.buffer>.005?`<div><span><i style="background:var(--vio)"></i>Saving</span><b>${GBP0.format(c.goals+c.buffer)}</b></div>`:''}<div><span><i style="background:#6b6b80"></i>Spent</span><b>${GBP0.format(c.spent+(c.owe>.005?c.owe:0))}</b></div><div><span><i style="background:var(--acc)"></i>Left</span><b class="${c.left<0?'neg':'pos'}">${c.left<0?'−':''}${GBP0.format(Math.abs(c.left))}</b></div></div></button>`}
     else h+=`<button class="banner" data-act="tab" data-v="spend" style="width:100%;text-align:left"><span style="font-size:22px">💷</span><span class="grow">Add your pay to see your monthly money at a glance</span><span class="pos">Set up ›</span></button>`}
-  if(deferredInstall&&!S.hideInstall)h+=`<button class="banner" data-act="install" style="width:100%;text-align:left"><span style="font-size:22px">📲</span><span class="grow">Add Brassic to your home screen</span><span class="pos">Install</span></button>`;
-  else if(isIOS()&&!standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><span class="grow">Install: tap <b>Share</b> then <b>Add to Home Screen</b></span><button data-act="hideinstall" class="muted">✕</button></div>`;
+  if(!BI.standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><button class="grow" data-act="installsheet" style="text-align:left;font-weight:700">Add Brassic to your home screen <span class="pos">›</span></button><button data-act="hideinstall" class="muted" aria-label="Hide" style="padding:6px">✕</button></div>`;
   const ins=insight();if(ins)h+=`<h2>Brassic says</h2><div class="insight">${ins}</div>`;
   h+=`<h2>Coming up <small>next 14 days</small></h2>`;
   h+=up.length?`<div class="list">${up.map(subRow).join('')}</div>`:`<div class="card sub">Nothing due in the next two weeks. ${S.subs.length?'Nice. 😌':'<a href="#" data-act="tab" data-v="subs">Add your subscriptions →</a>'}</div>`;
@@ -542,6 +573,7 @@ function mealCalc(){const v=mealVals(),el=$('#mealres');if(!v||!el)return;
   ${v.round&&v.each*v.n-v.full>.005?`<p class="muted" style="margin:8px 0 0">Rounding up leaves ${money(v.each*v.n-v.full)} extra. Call it a tip!</p>`:''}`}
 function mealText(){const v=mealVals();if(!v||!v.total)return '';return `🍽️ Bill: ${money(v.full)}${v.tip?' (incl. '+v.tip+'% service)':''} · ${v.n} people\n\nEach person pays ${money(v.each)}`+(v.cov?`\n${S.name||'I'}${S.name?' is':"'m"} covering ${v.covered.join(', ')}`:'')+(CONFIG.SITE_URL?`\n\nSplit with Brassic: ${CONFIG.SITE_URL}`:'')}
 
+function installSheet(){openSheet(`<h3>📲 Add Brassic to your home screen</h3>${BI.html(!!deferredInstall,(CONFIG.SITE_URL||location.href.replace(/app\.html.*$/,''))+'app.html')}<button class="bi-btn ghost" data-act="closesheet">Maybe later</button>`)}
 function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off. Yours forever. No subscription (we'd never).</div></div>
   <div class="pro-list"><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📤 Export your data as a spreadsheet</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
   ${CONFIG.PRO_URL?`<a class="btn" href="${esc(CONFIG.PRO_URL)}" target="_blank" rel="noopener" style="margin-top:16px;text-decoration:none">Get Pro for ${CONFIG.PRO_PRICE}</a>`:`<div class="btn ghost" style="margin-top:16px;opacity:.6">Pro checkout opening soon</div>`}
@@ -577,7 +609,6 @@ function groupSummary(g){const st=settle(balances(g));return `${g.emoji} ${g.nam
 function toCSV(){const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const rows=[['Type','Name','Amount','Detail','Date']];
   S.subs.forEach(s=>rows.push(['Subscription',s.name,s.amount,'per '+cycleLbl[s.cycle],s.next]));S.goals.forEach(g=>rows.push(['Goal',g.name,g.saved,'target '+g.target,g.deadline||'']));
   S.groups.forEach(g=>g.expenses.forEach(e=>rows.push(['Split: '+g.name,e.desc,e.amount,'paid by '+e.paidBy,e.date])));return rows.map(r=>r.map(q).join(',')).join('\n')}
-const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent);
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 
 /* ---------- events ---------- */
@@ -628,7 +659,7 @@ const A={
   restore:()=>$('#restorefile').click(),
   csv:()=>{if(!S.pro){proSheet('Spreadsheet export');return}download('brassic-export.csv',toCSV(),'text/csv')},
   reset:()=>{ask('Delete everything?',()=>{const p=S.pro;S=def();S.pro=p;save();closeSheet();tab='home';render()})},
-  install:async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;render()},
+  installsheet:()=>installSheet(),
   askyes:()=>{const f=_ask;_ask=null;if(f)f()},askno:()=>closeSheet(),
   closesheet:()=>closeSheet(),
   hideinstall:()=>{S.hideInstall=true;save();render()}
@@ -640,6 +671,10 @@ document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(a&&A[a.dataset.act]){e.preventDefault();A[a.dataset.act](a)}
 });
 $('#sheetbg').addEventListener('click',closeSheet);
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-bi]');if(!b)return;
+  if(b.dataset.bi==='prompt'&&deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;deferredInstall=null;closeSheet();if(r&&r.outcome==='accepted'){S.hideInstall=true;save();toast('🎉 Added to your home screen')}render()}
+  if(b.dataset.bi==='copy'){try{await navigator.clipboard.writeText((CONFIG.SITE_URL||location.origin)+'');toast('Link copied')}catch(err){toast('Copy failed')}}});
+window.addEventListener('appinstalled',()=>{S.hideInstall=true;save();render()});
 document.addEventListener('input',e=>{if(!e.target.matches('[data-guess]'))return;const f=e.target.form;if(f.dataset.manual)return;const c=guessCat(e.target.value);const r=f.querySelector(`[name=cat][value="${c}"]`);if(r&&e.target.value.trim())r.checked=true});
 document.addEventListener('input',e=>{if(e.target.closest('form[data-calc]'))mealCalc()});
 document.addEventListener('change',e=>{if(e.target.closest('form[data-calc]'))mealCalc()});
@@ -651,7 +686,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='restorefile')return;con
 document.addEventListener('submit',e=>{
   const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();
   const d=Object.fromEntries(new FormData(f));
-  if(k==='onboard'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));S.onboarded=true;save();render();return}
+  if(k==='onboard'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));S.onboarded=true;const ask=!BI.standalone()&&!S.installPrompted;S.installPrompted=true;save();render();if(ask)setTimeout(installSheet,700);return}
   if(k==='settings'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));if(S.money&&S.money.incomes&&S.money.incomes[0])S.money.incomes[0].day=S.payday;done('Saved');return}
   if(k==='sub'){const o={name:d.name.trim(),emoji:d.emoji||'✨',amount:r2(d.amount),cycle:d.cycle,next:d.next,cat:d.cat,cut:!!d.cut};
     const id=f.dataset.id;if(id)Object.assign(S.subs.find(s=>s.id===id),o);else S.subs.push({id:uid(),...o});rollSubs();done(id?'Saved':'Added '+o.name);return}

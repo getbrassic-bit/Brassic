@@ -520,7 +520,8 @@ function subSheet(s,preset={}){const n=!s;const kind=s?(s.kind||'sub'):(preset.k
   <div class="two"><div><label class="f">Next payment</label><input class="inp" name="next" type="date" value="${s.next}" required></div>
   <div><label class="f">Category</label><select class="inp" name="cat">${(cats.includes(s.cat)?cats:[s.cat,...cats]).map(c=>`<option ${c===s.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
   <label class="f">Icon</label>${emoPick(em,s.emoji)}
-  ${bill?`<label class="check"><input type="checkbox" name="vary" ${s.vary?'checked':''}> The amount changes each month (use a typical amount)</label>`:`<label class="check"><input type="checkbox" name="cut" ${s.cut?'checked':''}> Thinking of cancelling this</label>`}
+  ${bill?`<label class="check"><input type="checkbox" name="vary" ${s.vary?'checked':''}> The amount changes each month (use a typical amount)</label>
+  <div id="cctip" class="insight" style="font-size:13.5px;margin-top:6px" ${s.cat==='Credit card'?'':'hidden'}>💡 <b>Avoid counting twice.</b> If you log card purchases with "I spent…", only put any <b>older balance</b> you're paying off here. If you don't log card purchases, put your usual full monthly payment.</div>`:`<label class="check"><input type="checkbox" name="cut" ${s.cut?'checked':''}> Thinking of cancelling this</label>`}
   <button class="btn" style="margin-top:8px">${n?(bill?'Add bill':'Add subscription'):'Save'}</button>
   ${n?'':`<button type="button" class="btn ghost" data-act="switchkind" data-id="${s.id}" style="margin-top:10px">Move to ${bill?'subscriptions':'bills'}</button><button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
 
@@ -806,6 +807,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-bi]'
 window.addEventListener('appinstalled',()=>{S.hideInstall=true;save();render()});
 document.addEventListener('input',e=>{if(!e.target.matches('[data-guess]'))return;const f=e.target.form;if(f.dataset.manual)return;const c=guessCat(e.target.value);const r=f.querySelector(`[name=cat][value="${c}"]`);if(r&&e.target.value.trim())r.checked=true});
 document.addEventListener('input',e=>{if(e.target.closest('form[data-calc]')){if(e.target.matches('[data-mw]'))mealPayer();else mealCalc()}});
+document.addEventListener('change',e=>{if(e.target.name==='cat'&&e.target.closest('form[data-form=sub]')){const t=$('#cctip');if(t)t.hidden=e.target.value!=='Credit card'}});
 document.addEventListener('change',e=>{const f=e.target.closest('form[data-calc]');if(!f)return;if(e.target.name==='dest')mealWho();else if(e.target.name==='mp')mealPayer();else if(!e.target.matches('[data-mw]'))mealCalc()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.name==='cover'){e.preventDefault();A.addcover()}});
 document.addEventListener('change',e=>{if(e.target.name==='cat'&&e.target.form)e.target.form.dataset.manual='1'});

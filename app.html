@@ -40,6 +40,11 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
 .stat{background:var(--card);border-radius:18px;padding:14px 12px;text-align:left;width:100%}
 .stat:active{transform:scale(.97)}
+.mbar{display:flex;height:14px;border-radius:9px;overflow:hidden;background:var(--line);gap:2px}.mbar i{display:block;height:100%}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:12px 10px;margin-top:14px}
+.mgrid span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);font-weight:700}.mgrid span i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.mgrid b{display:block;font-size:16px;white-space:nowrap;margin-top:2px;letter-spacing:-.3px}
+.incrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr);gap:8px;margin-bottom:8px}
 .stat b{display:block;font-size:18px;letter-spacing:-.5px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat span{font-size:12px;color:var(--mute);font-weight:600}
 .list{background:var(--card);border-radius:var(--r);overflow:hidden}
@@ -178,7 +183,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic-bit.github.io/Brassic/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.4.0'
+  VERSION:'1.5.0'
 };
 /* ============================================================ */
 
@@ -192,7 +197,7 @@ const CATS=['Entertainment','Music','Gaming','Fitness','Food','Phone & internet'
 const ACCENTS=['#c6f432','#5ad1ff','#ff8fd0','#ffb347','#8b7cff'];
 const ME='You';
 
-const def=()=>({v:1,money:{balance:null,setAt:'',buffer:0,goals:true,spends:[]},deviceId:'',proSession:'',pendingSession:'',onboarded:false,name:'',payday:25,subs:[],goals:[],groups:[],pro:false,accent:'#c6f432',hideInstall:false});
+const def=()=>({v:1,money:{incomes:[],buffer:0,goals:true,spends:[]},deviceId:'',proSession:'',pendingSession:'',onboarded:false,name:'',payday:25,subs:[],goals:[],groups:[],pro:false,accent:'#c6f432',hideInstall:false});
 let S=load();
 let tab='home', openGroup=null, deferredInstall=null;
 
@@ -233,16 +238,21 @@ function nextPayday(){const t=today(),pd=+S.payday||25;const mk=(y,m)=>new Date(
 /* ---------- safe to spend ---------- */
 function payPeriodEnd(){const t=today(),pd=+S.payday||25;const mk=(y,m)=>new Date(y,m,Math.min(pd,new Date(y,m+1,0).getDate()));let d=mk(t.getFullYear(),t.getMonth());if(d<=t)d=mk(t.getFullYear(),t.getMonth()+1);return d}
 function countBefore(next,cycle,endIso,anchor){let n=next,c=0;while(n<endIso&&c<60){c++;n=cycle==='weekly'?addCycle(n,'weekly'):(anchor?addMonthAnchored(n,anchor):addCycle(n,cycle))}return c}
-function safeCalc(){const M=S.money=Object.assign({balance:null,setAt:'',buffer:0,goals:true,spends:[]},S.money||{});if(M.balance==null)return null;
-  const end=payPeriodEnd(),endIso=iso(end),days=Math.max(1,Math.round((end-today())/864e5));
-  const spent=M.spends.reduce((a,x)=>a+x.amt,0),bal=M.balance-spent,items=[];
-  S.subs.forEach(s=>{const c=countBefore(s.next,s.cycle,endIso);if(c)items.push({i:s.emoji,l:s.name+(c>1?' ×'+c:''),a:s.amount*c})});
-  S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(!r.among.includes(ME))return;const c=countBefore(r.next,r.cycle,endIso,r.day);if(c)items.push({i:catOf(r)[1],l:r.desc+' (your share)'+(c>1?' ×'+c:''),a:r.amount/r.among.length*c})}));
-  const owe=S.groups.reduce((a,g)=>a+Math.min(0,balances(g)[ME]||0),0);if(owe<-.005)items.push({i:'🧾',l:'You owe in Split',a:-owe});
-  if(M.goals){let gs=0;S.goals.forEach(g=>{const left=g.target-g.saved;if(left<=0||!g.deadline)return;const dl=daysUntil(g.deadline);if(dl<=0)return;gs+=Math.min(left,left/dl*days)});if(gs>.005)items.push({i:'🎯',l:'Set aside for goals',a:gs})}
-  if(M.buffer>0)items.push({i:'🛟',l:'Safety buffer',a:+M.buffer});
-  const total=bal-items.reduce((a,x)=>a+x.a,0),t=iso(today());
-  return {bal,items,total,days,end,perDay:total/days,spentToday:M.spends.filter(x=>x.date===t).reduce((a,x)=>a+x.amt,0)}}
+function periodStart(end){const pd=+S.payday||25;const y=end.getFullYear(),m=end.getMonth()-1;return new Date(y,m,Math.min(pd,new Date(y,m+1,0).getDate()))}
+function safeCalc(){const M=S.money=Object.assign({incomes:[],buffer:0,goals:true,spends:[]},S.money||{});M.incomes=M.incomes||[];if(!M.incomes.length)return null;
+  const end=payPeriodEnd(),start=periodStart(end),sIso=iso(start),eIso=iso(end),t=today();
+  const daysLeft=Math.max(1,Math.round((end-t)/864e5)),daysTotal=Math.max(1,Math.round((end-start)/864e5));
+  const income=M.incomes.reduce((a,x)=>a+(+x.amount||0),0),items=[];
+  const subsM=S.subs.reduce((a,x)=>a+perMonth(x),0);if(subsM>.005)items.push({k:'fixed',i:'🔁',l:'Subscriptions ('+S.subs.length+')',a:subsM});
+  S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(!r.among.includes(ME))return;const per=r.cycle==='weekly'?r.amount*52/12:r.amount;items.push({k:'fixed',i:catOf(r)[1],l:r.desc+' (your share)',a:per/r.among.length})}));
+  if(M.goals){let gs=0;S.goals.forEach(g=>{const left=g.target-g.saved;if(left<=0||!g.deadline)return;const dl=daysUntil(g.deadline);if(dl<=0)return;gs+=Math.min(left,left/Math.max(1,dl/30.44))});if(gs>.005)items.push({k:'goals',i:'🎯',l:'Goal savings',a:gs})}
+  if(+M.buffer>0)items.push({k:'buffer',i:'🛟',l:'Safety buffer',a:+M.buffer});
+  const fixed=items.filter(x=>x.k==='fixed').reduce((a,x)=>a+x.a,0),goals=items.filter(x=>x.k==='goals').reduce((a,x)=>a+x.a,0),buffer=+M.buffer||0;
+  const monthly=income-items.reduce((a,x)=>a+x.a,0);
+  const inPeriod=M.spends.filter(x=>x.date>=sIso&&x.date<eIso),spent=inPeriod.reduce((a,x)=>a+x.amt,0);
+  const owe=-S.groups.reduce((a,g)=>a+Math.min(0,balances(g)[ME]||0),0);
+  const left=monthly-spent-(owe>.005?owe:0),ti=iso(t);
+  return {income,items,fixed,goals,buffer,monthly,spent,owe,left,perDay:left/daysLeft,daysLeft,daysTotal,start,end,inPeriod,spentToday:M.spends.filter(x=>x.date===ti).reduce((a,x)=>a+x.amt,0)}}
 
 function ring(p,s=64,w=7,c='var(--acc)'){const r=(s-w)/2,C=2*Math.PI*r,o=C*(1-Math.min(1,Math.max(0,p)));return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle cx="${s/2}" cy="${s/2}" r="${r}" stroke="var(--line)" stroke-width="${w}" fill="none"/><circle cx="${s/2}" cy="${s/2}" r="${r}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 ${s/2} ${s/2})" style="transition:stroke-dashoffset .6s"/></svg>`}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -307,10 +317,15 @@ home(){
   const dueBefore=S.subs.filter(s=>parse(s.next)<=pd).reduce((a,s)=>a+s.amount,0);
   let h=`<p class="sub">${greet}${S.name?', '+esc(S.name):''} 👋</p>
   <div class="hero"><div class="lbl">Payday</div><div class="big">${dleft===0?'Today!':dleft}</div><div class="lbl">${dleft===0?'Treat yourself (a bit) 🎉':(dleft===1?'day to go':'days to go')+' · '+pd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
-  <div class="row"><div class="chip">🔁 ${money(dueBefore)} in subs before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.total<0?money(-c.total)+' short':money(Math.max(0,c.perDay))+'/day safe'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
+  <div class="row"><div class="chip">🔁 ${money(dueBefore)} in subs before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day safe'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
   <div class="stats"><button class="stat" data-act="tab" data-v="subs"><span>Subs / year ›</span><b style="color:var(--coral)">${money0(m*12)}</b></button>
   <button class="stat" data-act="tab" data-v="goals"><span>Saved ›</span><b style="color:var(--vio)">${money0(totalSaved())}</b></button>
   <button class="stat" data-act="gosplit"><span>${net<-.005?'You owe':'Owed to you'} ›</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></button></div>`;
+  {const c=safeCalc();if(c){const tot=Math.max(c.income,c.fixed+c.goals+c.buffer+c.spent+Math.max(0,c.left))||1,seg=(v,col)=>v>0?`<i style="width:${v/tot*100}%;background:${col}"></i>`:'';
+    h+=`<h2>This month <small>${c.start.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${c.end.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</small></h2><button class="card month" data-act="tab" data-v="spend" style="width:100%;text-align:left;display:block">
+    <div class="mbar">${seg(c.fixed,'var(--coral)')}${seg(c.goals+c.buffer,'var(--vio)')}${seg(c.spent+(c.owe>.005?c.owe:0),'#6b6b80')}${seg(Math.max(0,c.left),'var(--acc)')}</div>
+    <div class="mgrid"><div><span>In</span><b>${GBP0.format(c.income)}</b></div><div><span><i style="background:var(--coral)"></i>Bills</span><b>${GBP0.format(c.fixed)}</b></div>${c.goals+c.buffer>.005?`<div><span><i style="background:var(--vio)"></i>Saving</span><b>${GBP0.format(c.goals+c.buffer)}</b></div>`:''}<div><span><i style="background:#6b6b80"></i>Spent</span><b>${GBP0.format(c.spent+(c.owe>.005?c.owe:0))}</b></div><div><span><i style="background:var(--acc)"></i>Left</span><b class="${c.left<0?'neg':'pos'}">${c.left<0?'−':''}${GBP0.format(Math.abs(c.left))}</b></div></div></button>`}
+    else h+=`<button class="banner" data-act="tab" data-v="spend" style="width:100%;text-align:left"><span style="font-size:22px">💷</span><span class="grow">Add your pay to see your monthly money at a glance</span><span class="pos">Set up ›</span></button>`}
   if(deferredInstall&&!S.hideInstall)h+=`<button class="banner" data-act="install" style="width:100%;text-align:left"><span style="font-size:22px">📲</span><span class="grow">Add Brassic to your home screen</span><span class="pos">Install</span></button>`;
   else if(isIOS()&&!standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><span class="grow">Install: tap <b>Share</b> then <b>Add to Home Screen</b></span><button data-act="hideinstall" class="muted">✕</button></div>`;
   const ins=insight();if(ins)h+=`<h2>Brassic says</h2><div class="insight">${ins}</div>`;
@@ -337,18 +352,21 @@ subs(){
 },
 spend(){
   const c=safeCalc();
-  if(!c)return `<h1>Safe to spend</h1><p class="sub">How much can you actually spend until payday?</p><div class="empty" style="margin-top:16px"><div class="e">💷</div><b>Know your number</b><p>Tell Brassic what's in your account. It takes off your subs, bills, what you owe and your goal savings before payday, and shows what's left to spend each day.</p><button class="btn" data-act="setbal">Set my balance</button></div>`;
-  const tone=c.total<0?'var(--coral)':c.perDay<10?'#ffb347':'var(--acc)',ink=c.total<0?'#fff':'var(--ink)';
-  let h=`<h1>Safe to spend</h1><p class="sub">Until payday · ${c.end.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</p>
-  <div class="hero" style="background:${tone};color:${ink}">${c.total<0?`<div class="lbl">Heads up, you're</div><div class="big">${money0(-c.total)}</div><div class="lbl">short before payday. Look at what you could pause below.</div>`:`<div class="lbl">You can spend</div><div class="big">${money0(c.perDay)}</div><div class="lbl">a day for ${c.days} day${c.days>1?'s':''} · ${money(c.total)} in total</div>`}
-  <div class="row"><div class="chip">Spent today: ${money(c.spentToday)}</div></div></div>
-  <div class="btns"><button class="btn" data-act="spent">− I spent…</button><button class="btn ghost" data-act="setbal">Update balance</button></div>
-  <h2>How it's worked out</h2><div class="card" style="padding:6px 18px"><div class="bal"><span>💳 In your account</span><span>${money(c.bal)}</span></div>
+  if(!c)return `<h1>Safe to spend</h1><p class="sub">Plan your month around your pay.</p><div class="empty" style="margin-top:16px"><div class="e">💷</div><b>How much can you really spend?</b><p>Add your pay and the day it lands. Brassic takes off your subs, your share of the bills and your goal savings, then shows what's yours to spend each month, and each day until payday.</p><button class="btn" data-act="setbal">Add my pay</button></div>`;
+  const tone=c.left<0?'var(--coral)':c.perDay<10?'#ffb347':'var(--acc)',ink=c.left<0?'#fff':'var(--ink)';
+  let h=`<h1>Safe to spend</h1><p class="sub">Next payday · ${c.end.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</p>
+  <div class="hero" style="background:${tone};color:${ink}">${c.left<0?`<div class="lbl">Heads up, you're</div><div class="big">${money0(-c.left)}</div><div class="lbl">over this month. Check what you could pause below.</div>`:`<div class="lbl">You can spend</div><div class="big">${money0(c.perDay)}</div><div class="lbl">a day for ${c.daysLeft} day${c.daysLeft>1?'s':''} · ${money(c.left)} left this month</div>`}
+  <div class="row"><div class="chip">Spent today: ${money(c.spentToday)}</div><div class="chip">Spent this month: ${money(c.spent)}</div></div></div>
+  <div class="btns"><button class="btn" data-act="spent">− I spent…</button><button class="btn ghost" data-act="setbal">Edit pay</button></div>
+  <h2>Your month <small>${money0(c.monthly)} to spend</small></h2><div class="card" style="padding:6px 18px">${S.money.incomes.map(x=>`<div class="bal"><span>💰 ${esc(x.name||'Pay')} <small class="muted">(${ordinal(x.day)})</small></span><span class="pos">+${money(+x.amount)}</span></div>`).join('')}
   ${c.items.map(x=>`<div class="bal"><span>${x.i} ${esc(x.l)}</span><span class="neg">−${money(x.a)}</span></div>`).join('')}
-  <div class="bal" style="font-weight:800"><span>= Safe to spend</span><span class="${c.total<0?'neg':'pos'}">${money(c.total)}</span></div></div>
-  <p class="muted" style="margin-top:8px">Balance set ${S.money.setAt?nice(S.money.setAt):''}${S.money.spends.length?', minus '+S.money.spends.length+' spend'+(S.money.spends.length>1?'s':'')+' logged since':''}. Shared bills count your share only.</p>`;
-  const sp=[...S.money.spends].reverse();
-  if(sp.length)h+=`<h2>Logged spending <small>tap to remove</small></h2><div class="list">${sp.slice(0,30).map(x=>`<button class="item" data-act="delspend" data-id="${x.id}"><div class="emo">💸</div><div class="grow"><div class="t">${esc(x.note||'Spent')}</div><div class="d">${nice(x.date)}</div></div><div class="amt">${money(x.amt)}</div></button>`).join('')}</div>`;
+  <div class="bal" style="font-weight:800"><span>= Spending money</span><span class="${c.monthly<0?'neg':'pos'}">${money(c.monthly)}</span></div>
+  <div class="bal"><span>💸 Spent so far</span><span class="neg">−${money(c.spent)}</span></div>
+  ${c.owe>.005?`<div class="bal"><span>🧾 You owe in Split</span><span class="neg">−${money(c.owe)}</span></div>`:''}
+  <div class="bal" style="font-weight:800"><span>= Left this month</span><span class="${c.left<0?'neg':'pos'}">${money(c.left)}</span></div></div>
+  <p class="muted" style="margin-top:8px">Yearly subs are spread over 12 months. Shared bills count your share only.</p>`;
+  const sp=[...c.inPeriod].reverse();
+  if(sp.length)h+=`<h2>Spent this month <small>tap to remove</small></h2><div class="list">${sp.map(x=>`<button class="item" data-act="delspend" data-id="${x.id}"><div class="emo">💸</div><div class="grow"><div class="t">${esc(x.note||'Spent')}</div><div class="d">${nice(x.date)}</div></div><div class="amt">${money(x.amt)}</div></button>`).join('')}</div>`;
   return h;
 },
 split(){
@@ -482,10 +500,16 @@ function editGroupSheet(g){const b=balances(g);openSheet(`<h3>Edit group</h3><fo
   <label class="f">Add people (comma separated)</label><input class="inp" name="add" placeholder="e.g. Tom, Aisha">
   <button class="btn" style="margin-top:16px">Save</button></form>`)}
 
-function balSheet(){const M=S.money;openSheet(`<h3>Your balance</h3><form data-form="bal"><label class="f">How much is in your account right now? (£)</label><input class="inp" name="balance" type="number" step="0.01" inputmode="decimal" required value="${M.balance!=null?r2(M.balance-M.spends.reduce((a,x)=>a+x.amt,0)):''}" placeholder="e.g. 420.00">
-  <label class="f">Safety buffer to keep aside (£, optional)</label><input class="inp" name="buffer" type="number" step="1" min="0" inputmode="decimal" value="${M.buffer||''}" placeholder="e.g. 50">
-  <label class="check"><input type="checkbox" name="goals" ${M.goals?'checked':''}> Set aside money for goals with a deadline</label>
-  <p class="muted">Payday is the ${S.payday}${['th','st','nd','rd'][(S.payday%10>3||[11,12,13].includes(+S.payday))?0:S.payday%10]} of each month. Change it in Settings ⚙️.</p>
+const ordinal=n=>{n=+n;return n+(['th','st','nd','rd'][(n%10>3||[11,12,13].includes(n%100))?0:n%10])};
+function balSheet(){const M=S.money,inc=[...(M.incomes||[])];while(inc.length<3)inc.push({name:'',amount:'',day:''});if(!inc[0].day)inc[0].day=S.payday;if(!inc[0].name)inc[0].name='Pay';
+  openSheet(`<h3>Money in</h3><p class="sub" style="margin-bottom:6px">What lands in your account each month, and when.</p><form data-form="bal">
+  <div class="incrow" style="margin-top:12px"><label class="f" style="margin:0">Name</label><label class="f" style="margin:0">Amount (£)</label><label class="f" style="margin:0">Day</label></div>
+  ${inc.slice(0,3).map((x,i)=>`<div class="incrow"><input class="inp" name="n${i}" maxlength="20" value="${esc(x.name)}" placeholder="${i?'e.g. Student loan':'Pay'}"><input class="inp" name="a${i}" type="number" step="0.01" min="0" inputmode="decimal" value="${x.amount}" placeholder="${i?'optional':'e.g. 1650'}" ${i?'':'required'}><input class="inp" name="d${i}" type="number" min="1" max="31" inputmode="numeric" value="${x.day}" placeholder="${i?'–':'25'}" ${i?'':'required'}></div>`).join('')}
+  <p class="muted">Use take-home pay (after tax). The first one sets your payday.</p>
+  <label class="f">Already spent since your last payday? (£, optional)</label><input class="inp" name="already" type="number" step="0.01" min="0" inputmode="decimal" value="${(M.spends||[]).filter(x=>x.pre&&x.date>=iso(periodStart(payPeriodEnd()))).reduce((a,x)=>a+x.amt,0)||''}" placeholder="e.g. 220">
+  <p class="muted">A rough guess is fine. It keeps your daily number realistic if you're starting mid-month.</p>
+  <label class="f">Safety buffer to keep aside each month (£, optional)</label><input class="inp" name="buffer" type="number" step="1" min="0" inputmode="decimal" value="${M.buffer||''}" placeholder="e.g. 50">
+  <label class="check"><input type="checkbox" name="goals" ${M.goals?'checked':''}> Set aside money each month for goals with a deadline</label>
   <button class="btn" style="margin-top:12px">Save</button></form>`)}
 function spentSheet(){openSheet(`<h3>I spent…</h3><form data-form="spent"><label class="f">Amount (£)</label><input class="inp" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00">
   <div class="chips" style="margin-top:10px">${[3,5,10,20].map(v=>`<button type="button" class="qchip" data-act="fill" data-v="${v}">£${v}</button>`).join('')}</div>
@@ -626,7 +650,7 @@ document.addEventListener('submit',e=>{
   const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();
   const d=Object.fromEntries(new FormData(f));
   if(k==='onboard'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));S.onboarded=true;save();render();return}
-  if(k==='settings'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));done('Saved');return}
+  if(k==='settings'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));if(S.money&&S.money.incomes&&S.money.incomes[0])S.money.incomes[0].day=S.payday;done('Saved');return}
   if(k==='sub'){const o={name:d.name.trim(),emoji:d.emoji||'✨',amount:r2(d.amount),cycle:d.cycle,next:d.next,cat:d.cat,cut:!!d.cut};
     const id=f.dataset.id;if(id)Object.assign(S.subs.find(s=>s.id===id),o);else S.subs.push({id:uid(),...o});rollSubs();done(id?'Saved':'Added '+o.name);return}
   if(k==='goal'){const o={name:d.name.trim(),emoji:d.emoji||'✨',target:r2(d.target),saved:r2(d.saved),deadline:d.deadline||''};
@@ -641,7 +665,10 @@ document.addEventListener('submit',e=>{
       rollRecurring();done(start<=iso(today())?'Added. It will repeat every '+(d.cycle==='weekly'?'week':'month'):'Set up. First one on '+nice(start));return}
     g.expenses.push({id:uid(),desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,date:iso(today())});done('Expense added');return}
   if(k==='meal')return;
-  if(k==='bal'){S.money.balance=r2(d.balance);S.money.setAt=iso(today());S.money.spends=[];S.money.buffer=Math.max(0,r2(d.buffer));S.money.goals=!!d.goals;tab='spend';done('Balance saved');return}
+  if(k==='bal'){const inc=[0,1,2].map(i=>({name:(d['n'+i]||'').trim()||(i?'Income':'Pay'),amount:r2(d['a'+i]),day:Math.min(31,Math.max(1,Math.floor(+d['d'+i]||0)))})).filter((x,i)=>x.amount>0&&(i===0||+d['d'+i]>0));
+    if(!inc.length){toast('Add your pay first');return}S.money.incomes=inc;S.payday=inc[0].day;S.money.buffer=Math.max(0,r2(d.buffer));S.money.goals=!!d.goals;S.money.spends=S.money.spends.filter(x=>daysUntil(x.date)>-100);
+    {const ps=iso(periodStart(payPeriodEnd()));S.money.spends=S.money.spends.filter(x=>!(x.pre&&x.date>=ps));const a=r2(d.already);if(a>0)S.money.spends.push({id:uid(),amt:a,note:'Spent before tracking',date:ps,pre:true})}
+    tab='spend';done('Saved');return}
   if(k==='spent'){S.money.spends.push({id:uid(),amt:r2(d.amt),note:(d.note||'').trim(),date:iso(today())});done('−'+money(r2(d.amt))+' logged');return}
   if(k==='rec'){const g=S.groups.find(g=>g.id===openGroup),r=(g.recurring||[]).find(r=>r.id===f.dataset.id);const among=new FormData(f).getAll('among');if(!among.length){toast('Pick at least one person');return}
     Object.assign(r,{desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,cycle:d.cycle==='weekly'?'weekly':'monthly',next:d.next,day:parse(d.next).getDate()});rollRecurring();done('Saved. Changes apply from '+nice(r.next));return}

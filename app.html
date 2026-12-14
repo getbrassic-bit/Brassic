@@ -191,7 +191,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.10.0'
+  VERSION:'1.11.0'
 };
 /* ============================================================ */
 
@@ -208,6 +208,7 @@ const QUICK_BILLS=[['Credit card','💳','Credit card'],['Car insurance','🚗',
 const isBill=x=>x.kind==='bill';
 const ACCENTS=['#c6f432','#5ad1ff','#ff8fd0','#ffb347','#8b7cff'];
 const ME='You';
+const nm=p=>p===ME?'you':esc(p);
 
 const def=()=>({v:1,money:{incomes:[],buffer:0,goals:true,spends:[]},deviceId:'',proSession:'',pendingSession:'',onboarded:false,name:'',payday:25,subs:[],goals:[],groups:[],pro:false,accent:'#c6f432',hideInstall:false});
 let S=load();
@@ -382,11 +383,12 @@ function header(){return `<header class="top"><div class="logo"><i>B</i>Brassic 
 function vOnboard(){return `<div class="onb fade">
 <div class="mark">B</div>
 <h1>Your money,<br><em>sorted.</em></h1>
-<p class="sub" style="margin:12px 0 22px;font-size:16px">Know what's leaving your account, split bills without the awkward chats, and actually hit your goals.</p>
-<div class="feat"><b>🔁</b>See every subscription and what it costs you a year</div>
-<div class="feat"><b>🧾</b>Split rent, bills and takeaways with your mates</div>
+<p class="sub" style="margin:12px 0 22px;font-size:16px">Know what you can spend until payday, keep on top of your bills, and split costs with mates without the awkward chats.</p>
+<div class="feat"><b>💷</b>See what you can safely spend until payday</div>
+<div class="feat"><b>📅</b>Track your bills and subscriptions</div>
+<div class="feat"><b>🧾</b>Split rent, bills and meals with your mates</div>
 <div class="feat"><b>🎯</b>Save for the stuff you actually want</div>
-<div class="feat"><b>🔒</b>No bank login. Nothing leaves your phone.</div>
+<div class="feat"><b>🔒</b>No bank login. Everything stays on your phone.</div>
 <form data-form="onboard" style="margin-top:20px">
 <label class="f">What should we call you?</label><input class="inp" name="name" placeholder="Your first name" maxlength="20" autocomplete="given-name">
 <label class="f">What day of the month do you get paid?</label><input class="inp" name="payday" type="number" min="1" max="31" value="25" inputmode="numeric">
@@ -401,7 +403,7 @@ home(){
   const dueBefore=S.subs.filter(s=>parse(s.next)<=pd).reduce((a,s)=>a+s.amount,0);
   let h=`<p class="sub">${greet}${S.name?', '+esc(S.name):''} 👋</p>
   <div class="hero"><div class="lbl">Payday</div><div class="big">${dleft===0?'Today!':dleft}</div><div class="lbl">${dleft===0?'Treat yourself (a bit) 🎉':(dleft===1?'day to go':'days to go')+' · '+pd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
-  <div class="row"><div class="chip">📅 ${money(dueBefore)} in bills & subs before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day safe'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
+  <div class="row"><div class="chip">📅 ${money(dueBefore)} of bills & subs due before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day to spend'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
   <div class="stats"><button class="stat" data-act="tab" data-v="subs"><span>Subs / year ›</span><b style="color:var(--coral)">${money0(m*12)}</b></button>
   <button class="stat" data-act="tab" data-v="goals"><span>In goals ›</span><b style="color:var(--vio)">${money0(totalSaved())}</b></button>
   <button class="stat" data-act="gosplit"><span>${net<-.005?'You owe':'Owed to you'} ›</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></button></div>`;
@@ -411,7 +413,7 @@ home(){
     <div class="mgrid"><div><span>In</span><b>${GBP0.format(c.income)}</b></div><div><span><i style="background:var(--coral)"></i>Bills</span><b>${GBP0.format(c.fixed)}</b></div>${c.goals+c.buffer+c.goalDep>.005?`<div><span><i style="background:var(--vio)"></i>Saving</span><b>${GBP0.format(c.goals+c.buffer+Math.max(0,c.goalDep))}</b></div>`:''}<div><span><i style="background:#6b6b80"></i>Spent</span><b>${GBP0.format(c.spent-Math.max(0,c.goalDep))}</b></div><div><span><i style="background:var(--acc)"></i>Left</span><b class="${c.left<0?'neg':'pos'}">${c.left<0?'−':''}${GBP0.format(Math.abs(c.left))}</b></div></div></button>`}
     else h+=`<button class="banner" data-act="tab" data-v="spend" style="width:100%;text-align:left"><span style="font-size:22px">💷</span><span class="grow">Add your pay to see your monthly money at a glance</span><span class="pos">Set up ›</span></button>`}
   if(!BI.standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><button class="grow" data-act="installsheet" style="text-align:left;font-weight:700">Add Brassic to your home screen <span class="pos">›</span></button><button data-act="hideinstall" class="muted" aria-label="Hide" style="padding:6px">✕</button></div>`;
-  const ins=insight();if(ins)h+=`<h2>Brassic says</h2><div class="insight">${ins}</div>`;
+  const ins=insight();if(ins)h+=`<h2>Tip</h2><div class="insight">${ins}</div>`;
   h+=`<h2>Coming up <small>next 14 days</small></h2>`;
   h+=up.length?`<div class="list">${up.map(subRow).join('')}</div>`:`<div class="card sub">Nothing due in the next two weeks. ${S.subs.length?'Nice. 😌':'<a href="#" data-act="tab" data-v="subs">Add your bills and subscriptions →</a>'}</div>`;
   h+=`<h2>Goals <small><a href="#" data-act="tab" data-v="goals">See all</a></small></h2>`;
@@ -444,14 +446,14 @@ spend(){
   let h=`<h1>Safe to spend</h1><p class="sub">Next payday · ${c.end.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</p>
   <div class="hero" style="background:${tone};color:${ink}">${c.left<0?`<div class="lbl">Heads up, you're</div><div class="big">${money0(-c.left)}</div><div class="lbl">over this month. Check what you could pause below.</div>`:`<div class="lbl">You can spend</div><div class="big">${money0(c.perDay)}</div><div class="lbl">a day for ${c.daysLeft} day${c.daysLeft>1?'s':''} · ${money(c.left)} left this month</div>`}
   <div class="row"><div class="chip">Spent today: ${money(c.spentToday)}</div><div class="chip">Spent this month: ${money(c.spent)}</div></div></div>
-  <div class="btns"><button class="btn" data-act="spent">− I spent…</button><button class="btn ghost" data-act="setbal">Edit pay</button></div>
+  <div class="btns"><button class="btn" data-act="spent">＋ Log spending</button><button class="btn ghost" data-act="setbal">Edit income</button></div>
   <h2>Your month <small>${money0(c.monthly)} to spend</small></h2><div class="card" style="padding:6px 18px">${S.money.incomes.map(x=>`<div class="bal"><span>💰 ${esc(x.name||'Pay')} <small class="muted">(${ordinal(x.day)})</small></span><span class="pos">+${money(+x.amount)}</span></div>`).join('')}
   ${c.items.map(x=>`<div class="bal"><span>${x.i} ${esc(x.l)}</span><span class="neg">−${money(x.a)}</span></div>`).join('')}
   <div class="bal" style="font-weight:800"><span>= Spending money</span><span class="${c.monthly<0?'neg':'pos'}">${money(c.monthly)}</span></div>
   <div class="bal"><span>💸 Spent so far</span><span class="neg">−${money(c.spent)}</span></div>
   ${c.owe>.005?`<div class="bal"><span>🧾 You owe in Split</span><span class="neg">−${money(c.owe)}</span></div>`:''}
   <div class="bal" style="font-weight:800"><span>= Left this month</span><span class="${c.left<0?'neg':'pos'}">${money(c.left)}</span></div></div>
-  <p class="muted" style="margin-top:8px">Yearly subs are spread over 12 months. Shared bills count your share only. Your share of one-off group spending (meals, shops) and money you put into goals count as spent automatically.</p>`;
+  <p class="muted" style="margin-top:8px">Yearly payments are spread over 12 months, and shared bills count your share only. Meals out, shared shops and money put into goals count as spent.</p>`;
   const sp=[...c.inPeriod].reverse();
   const xbtn=`<button class="btn ghost" data-act="xlsx" style="margin-top:22px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>`;
   if(sp.length)h+=`<h2>Spent this month <small>tap to remove or open</small></h2><div class="list">${sp.map(x=>x.goal?`<button class="item" data-act="tab" data-v="goals"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · Goals ›</div></div><div class="amt">${x.amt<0?'−':''}${money(Math.abs(x.amt))}</div></button>`:x.g?`<button class="item" data-act="opengroupfrom" data-id="${x.g}"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · ${esc(x.grp)} ›</div></div><div class="amt">${money(x.amt)}</div></button>`:`<button class="item" data-act="delspend" data-id="${x.id}"><div class="emo">💸</div><div class="grow"><div class="t">${esc(x.note||'Spent')}</div><div class="d">${nice(x.date)}</div></div><div class="amt">${money(x.amt)}</div></button>`).join('')}</div>`;
@@ -471,7 +473,7 @@ goals(){
   let h=`<h1>Goals</h1><p class="sub">${S.goals.length?money(totalSaved())+' saved so far':'Save for the stuff you actually want.'}</p>`;
   if(!S.goals.length)return h+`<div class="empty" style="margin-top:16px"><div class="e">🎯</div><b>What are you saving for?</b><p>Festival tickets, a new laptop, a trip, a safety net. Set a target and Brassic tells you how much to put away each week.</p><button class="btn" data-act="newgoal">+ New goal</button></div>`;
   h+=S.goals.map(g=>{const p=Math.min(1,g.saved/g.target);const left=Math.max(0,g.target-g.saved);let plan='';
-    if(g.deadline&&left>0){const d=daysUntil(g.deadline);plan=d>0?`${money(left/Math.max(1,d/7))}/week to hit it by ${nice(g.deadline)}`:`Deadline passed. ${money(left)} to go`}
+    if(g.deadline&&left>0){const d=daysUntil(g.deadline);plan=d>0?`Save ${money(left/Math.max(1,d/7))} a week to reach it by ${nice(g.deadline)}`:`Deadline passed. ${money(left)} to go`}
     else if(left<=0)plan='🎉 Goal smashed!';else plan=`${money(left)} to go`;
     return `<div class="card"><div class="goal"><div class="ringwrap">${ring(p,84,9)}<span class="pct" style="font-size:17px">${Math.floor(p*100)}%</span></div><div class="grow"><div class="t" style="font-size:17px">${g.emoji} ${esc(g.name)}</div><div class="d" style="font-size:14px;margin-top:4px"><b style="color:var(--text)">${money(g.saved)}</b> of ${money(g.target)}</div><div class="d">${plan}</div></div></div>
     <div class="btns"><button class="btn sm" data-act="addmoney" data-id="${g.id}" style="flex:2">+ Add money</button><button class="btn sm ghost" data-act="sharegoal" data-id="${g.id}">Share</button><button class="btn sm ghost" data-act="editgoal" data-id="${g.id}">Edit</button></div></div>`}).join('');
@@ -480,7 +482,7 @@ goals(){
   return h;
 }};
 
-function subRow(s){const d=daysUntil(s.next);return `<button class="item" data-act="editsub" data-id="${s.id}"><div class="emo">${s.emoji}</div><div class="grow"><div class="t">${esc(s.name)}${d<=3?'<span class="tag soon">'+(d<=0?'TODAY':d+'D')+'</span>':''}${s.cut&&!isBill(s)?'<span class="tag cut">CUT?</span>':''}</div><div class="d">${s.vary?'~':''}${money(s.amount)}/${cycleLbl[s.cycle]} · ${nice(s.next)}, ${when(d)}</div></div><div class="amt">${money0(perYear(s))}<small>a year</small></div></button>`}
+function subRow(s){const d=daysUntil(s.next);return `<button class="item" data-act="editsub" data-id="${s.id}"><div class="emo">${s.emoji}</div><div class="grow"><div class="t">${esc(s.name)}${d<=3?'<span class="tag soon">'+(d<=0?'TODAY':d===1?'TOMORROW':'IN '+d+' DAYS')+'</span>':''}${s.cut&&!isBill(s)?'<span class="tag cut">CANCEL?</span>':''}</div><div class="d">${s.vary?'~':''}${money(s.amount)}/${cycleLbl[s.cycle]} · ${nice(s.next)}, ${when(d)}</div></div><div class="amt">${money0(perYear(s))}<small>a year</small></div></button>`}
 function weeklyEquiv(y){const opts=[[35,'cinema trips 🍿'],[12,'meal deals 🥪'],[60,'gig tickets 🎤'],[5,'pints 🍺']];const[p,l]=opts[Math.floor(y)%opts.length];const n=Math.floor(y/p);return n>=2?`or about ${n} ${l}`:'per year'}
 function insight(){
   const SB=S.subs.filter(x=>!isBill(x));if(SB.length){const top=[...SB].sort((a,b)=>perYear(b)-perYear(a))[0];const cut=SB.filter(s=>s.cut);
@@ -497,12 +499,12 @@ function groupView(g){const b=balances(g),st=settle(b);const exp=[...g.expenses]
   const rec=g.recurring||[];
   if(rec.length)h+=`<h2>Repeating bills <small>${money(rec.reduce((a,r)=>a+(r.cycle==='weekly'?r.amount*52/12:r.amount),0))}/month</small></h2><div class="list">${rec.map(r=>`<button class="item" data-act="editrec" data-id="${r.id}"><div class="emo">${catOf(r)[1]}</div><div class="grow"><div class="t">${esc(r.desc)}</div><div class="d">${r.paidBy===ME?'You pay':esc(r.paidBy)+' pays'} · ${recLatest(g,r)?'next':'first one'} ${nice(r.next)} · ${eachTxt(r.amount,r.among)}</div></div><div class="amt">${money(r.amount)}<small>a ${r.cycle==='weekly'?'week':'month'}</small></div></button>`).join('')}</div><p class="muted" style="margin-top:8px">These add themselves on the date. Tap one to change or stop it.</p>`;
   h+=`<h2>Balances <small>tap a name for details</small></h2><div class="card" style="padding:6px 18px">${g.people.map(p=>{const v=b[p]||0;return `<button class="bal" data-act="person" data-p="${esc(p)}"><span>${esc(p)}</span><span><span class="${v>.005?'pos':v<-.005?'neg':''}">${Math.abs(v)<.005?(g.expenses.some(e=>e.cov&&e.cov.includes(p))&&!g.expenses.some(e=>!e.settle&&shareOf(e,p)>.005)?'covered 🎁':'settled'):(v>0?'+':'−')+money(Math.abs(v))}</span> <span class="chev">›</span></span></button>`}).join('')}</div>`;
-  if(st.length)h+=`<h2>Settle up <small>${st.length} payment${st.length>1?'s':''}</small></h2>`+st.map((x,i)=>`<div class="settle"><div class="who"><span style="font-size:22px">💸</span><div class="grow"><b style="color:var(--text)">${esc(x.from)}</b> ${x.from===ME?'pay':'pays'} <b style="color:var(--text)">${esc(x.to)}</b><br><b style="font-size:17px">${money(x.amount)}</b></div></div><div class="acts"><button class="sbtn share" data-act="shareone" data-i="${i}">↗ Share</button><button class="sbtn paid" data-act="markpaid" data-i="${i}">✓ Mark paid</button></div></div>`).join('');
+  if(st.length)h+=`<h2>Settle up <small>${st.length} payment${st.length>1?'s':''}</small></h2>`+st.map((x,i)=>`<div class="settle"><div class="who"><span style="font-size:22px">💸</span><div class="grow"><b style="color:var(--text)">${esc(x.from)}</b> ${x.from===ME?'pay':'pays'} <b style="color:var(--text)">${nm(x.to)}</b><br><b style="font-size:17px">${money(x.amount)}</b></div></div><div class="acts"><button class="sbtn share" data-act="shareone" data-i="${i}">↗ Share</button><button class="sbtn paid" data-act="markpaid" data-i="${i}">✓ Mark paid</button></div></div>`).join('');
   else if(g.expenses.length)h+=`<div class="card" style="margin-top:14px;text-align:center">🎉 Everyone's square</div>`;
   const spent={};g.expenses.filter(e=>!e.settle).forEach(e=>{const c=catOf(e)[0];spent[c]=(spent[c]||0)+e.amount});
   const tot=Object.values(spent).reduce((a,v)=>a+v,0);
   if(tot>0)h+=`<h2>Where the money goes <small>${money(tot)}</small></h2><div class="card where" style="padding:8px 18px">${Object.entries(spent).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row"><div class="top"><span>${XCAT[c][1]} ${XCAT[c][2]}</span><span>${money(v)} <small>${Math.round(v/tot*100)}%</small></span></div><div class="bar"><i style="width:${Math.max(2,v/tot*100)}%"></i></div></div>`).join('')}</div>`;
-  h+=`<h2>Activity</h2>`+(exp.length?`<div class="list">${exp.map(e=>`<button class="item" data-act="delexp" data-id="${e.id}"><div class="emo">${e.settle?'💸':catOf(e)[1]}</div><div class="grow"><div class="t">${esc(e.desc)}</div><div class="d">${esc(e.paidBy)} paid${e.settle?' '+esc(e.among[0]):''} · ${nice(e.date)}${e.rec?' · 🔁':''}</div></div><div class="amt">${money(e.amount)}<small>${e.settle?'settled':'split '+e.among.length+(e.cov&&e.cov.length?' · '+(e.coverBy===ME?'you':esc(e.coverBy||'you'))+' covered '+esc(e.cov.join(', ')):'')}</small></div></button>`).join('')}</div>`:`<div class="card sub">No expenses yet. Add the first one above.</div>`);
+  h+=`<h2>Activity</h2>`+(exp.length?`<div class="list">${exp.map(e=>`<button class="item" data-act="delexp" data-id="${e.id}"><div class="emo">${e.settle?'💸':catOf(e)[1]}</div><div class="grow"><div class="t">${e.settle?'Payment':esc(e.desc)}</div><div class="d">${esc(e.paidBy)} paid${e.settle?' '+nm(e.among[0]):''} · ${nice(e.date)}${e.rec?' · 🔁':''}</div></div><div class="amt">${money(e.amount)}<small>${e.settle?'settled':'split '+e.among.length+' ways'+(e.cov&&e.cov.length?' · '+(e.coverBy===ME?'you':esc(e.coverBy||'you'))+' covered '+esc(e.cov.join(', ')):'')}</small></div></button>`).join('')}</div>`:`<div class="card sub">No expenses yet. Add the first one above.</div>`);
   h+=`<div class="btns" style="margin-top:22px"><button class="btn ghost" data-act="editgroup">✏️ Edit group</button><button class="btn danger" data-act="delgroup">Delete group</button></div>`;
   return h;
 }
@@ -555,7 +557,7 @@ function expSheet(g){openSheet(`<h3>Add expense</h3><form data-form="exp"><label
   <div class="two"><div><label class="f">Amount (£)</label><input class="inp" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required></div>
   <div><label class="f">Paid by</label><select class="inp" name="paidBy">${g.people.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div></div>
   <label class="f">Split between</label>${g.people.map(p=>`<label class="check"><input type="checkbox" name="among" value="${esc(p)}" checked> ${esc(p)}</label>`).join('')}
-  <label class="check" style="margin-top:6px"><input type="checkbox" name="repeat"> 🔁 Repeats (rent, bills, wifi…)${S.pro||recCount()<FREE_RECURRING?'':' 💎'}</label>
+  <label class="check" style="margin-top:6px"><input type="checkbox" name="repeat"> 🔁 Repeats every month or week (rent, bills, wifi)${S.pro||recCount()<FREE_RECURRING?'':' 💎'}</label>
   <div class="two repopts"><div><label class="f">Every</label><select class="inp" name="cycle"><option value="monthly">month</option><option value="weekly">week</option></select></div><div><label class="f">First one on</label><input class="inp" type="date" name="start" value="${iso(today())}"></div></div>
   <button class="btn" style="margin-top:14px">Add expense</button></form>`)}
 
@@ -565,14 +567,14 @@ function personLines(g,p){const out=[];g.expenses.filter(e=>!e.settle).forEach(e
   else if(inS)out.push({e,kind:'owes',amt:sh,to:e.paidBy,done:g.expenses.some(x=>x.settle&&x.for===e.id&&x.paidBy===p)})});return out.sort((a,b)=>b.e.date.localeCompare(a.e.date))}
 function personSheet(g,p){const v=balances(g)[p]||0,L=personLines(g,p),st=settle(balances(g)).filter(x=>x.from===p||x.to===p);const me=p===ME;
   const owes=L.filter(l=>l.kind==='owes'),paid=L.filter(l=>l.kind==='paid');
-  openSheet(`<div class="ptop"><div class="avatar">${esc(p[0].toUpperCase())}</div><div><h3 style="margin:0">${esc(p)}</h3><p class="sub" style="font-size:15px">${Math.abs(v)<.005?'All square 🎉':v<0?(me?'You owe ':'Owes ')+'<b class="neg">'+money(-v)+'</b> overall':(me?'You\'re owed ':'Is owed ')+'<b class="pos">'+money(v)+'</b> overall'}</p></div></div>
-  ${owes.length?`<h2 style="margin-top:18px">${me?'Your':esc(p)+'\'s'} share of bills</h2><div class="card" style="padding:2px 16px">${owes.map(l=>`<div class="line"><div class="emo" style="width:38px;height:38px;font-size:18px">${catOf(l.e)[1]}</div><div class="grow"><div class="t" style="font-size:14.5px">${esc(l.e.desc)}</div><div class="d">${nice(l.e.date)} · ${me?'you owe':'owes'} ${l.to===ME?'you':esc(l.to)} <b style="color:var(--text)">${money(l.amt)}</b></div></div><button class="tick ${l.done?'done':''}" data-act="itempaid" data-id="${l.e.id}" data-p="${esc(p)}">${l.done?'✓ Paid':'Mark paid'}</button></div>`).join('')}</div>`:''}
-  ${paid.length?`<h2>${me?'You':esc(p)} paid for</h2><div class="card" style="padding:2px 16px">${paid.map(l=>`<div class="line"><div class="emo" style="width:38px;height:38px;font-size:18px">${catOf(l.e)[1]}</div><div class="grow"><div class="t" style="font-size:14.5px">${esc(l.e.desc)}</div><div class="d">${nice(l.e.date)} · paid ${money(l.e.amount)}, others' share ${money(l.amt)}</div></div></div>`).join('')}</div>`:''}
+  openSheet(`<div class="ptop"><div class="avatar">${esc(p[0].toUpperCase())}</div><div><h3 style="margin:0">${esc(p)}</h3><p class="sub" style="font-size:15px">${Math.abs(v)<.005?'All square 🎉':v<0?(me?'You owe ':'Owes ')+'<b class="neg">'+money(-v)+'</b> in total':(me?'You\'re owed ':'Is owed ')+'<b class="pos">'+money(v)+'</b> in total'}</p></div></div>
+  ${owes.length?`<h2 style="margin-top:18px">${me?'Your':esc(p)+'\'s'} shares</h2><div class="card" style="padding:2px 16px">${owes.map(l=>`<div class="line"><div class="emo" style="width:38px;height:38px;font-size:18px">${catOf(l.e)[1]}</div><div class="grow"><div class="t" style="font-size:14.5px">${esc(l.e.desc)}</div><div class="d">${nice(l.e.date)} · ${me?'you owe':'owes'} ${l.to===ME?'you':esc(l.to)} <b style="color:var(--text)">${money(l.amt)}</b></div></div><button class="tick ${l.done?'done':''}" data-act="itempaid" data-id="${l.e.id}" data-p="${esc(p)}">${l.done?'✓ Paid':'Mark paid'}</button></div>`).join('')}</div>`:''}
+  ${paid.length?`<h2>${me?'You':esc(p)} paid for</h2><div class="card" style="padding:2px 16px">${paid.map(l=>`<div class="line"><div class="emo" style="width:38px;height:38px;font-size:18px">${catOf(l.e)[1]}</div><div class="grow"><div class="t" style="font-size:14.5px">${esc(l.e.desc)}</div><div class="d">${nice(l.e.date)} · paid ${money(l.e.amount)}, others owe ${money(l.amt)}</div></div></div>`).join('')}</div>`:''}
   ${!owes.length&&!paid.length?'<p class="sub" style="margin-top:12px">Nothing here yet.</p>':''}
   ${st.length?`<div class="btns" style="margin-top:18px"><button class="btn ghost" data-act="sharep" data-p="${esc(p)}">↗ Share</button><button class="btn" data-act="allpaid" data-p="${esc(p)}">✓ Mark all paid</button></div>`:''}
-  <p class="muted" style="margin-top:12px">Mark single bills as paid as ${me?'you pay':'they pay'} them, or settle everything at once.</p>`)}
+  <p class="muted" style="margin-top:12px">Mark bills as paid one at a time, or all at once.</p>`)}
 function personText(g,p){const L=personLines(g,p).filter(l=>l.kind==='owes'&&!l.done),v=balances(g)[p]||0;
-  return `${g.emoji} ${g.name}: ${p===ME?'what I owe':p+"'s share"}\n\n`+(L.length?L.map(l=>`• ${l.e.desc} (${nice(l.e.date)}): ${money(l.amt)} to ${l.to===ME?'me':l.to}`).join('\n'):'Nothing outstanding')+`\n\n${v<-.005?'Total to pay: '+money(-v):v>.005?'Owed overall: '+money(v):'All square 🎉'}`+(CONFIG.SITE_URL?`\n\nSorted with Brassic: ${CONFIG.SITE_URL}`:'')}
+  return `${g.emoji} ${g.name}: ${p===ME?'what I owe':p+"'s share"}\n\n`+(L.length?L.map(l=>`• ${l.e.desc} (${nice(l.e.date)}): ${money(l.amt)} to ${l.to===ME?'me':l.to}`).join('\n'):'Nothing outstanding')+`\n\n${v<-.005?'Total to pay: '+money(-v):v>.005?'Owed in total: '+money(v):'All square 🎉'}`+(CONFIG.SITE_URL?`\n\nSorted with Brassic: ${CONFIG.SITE_URL}`:'')}
 
 /* edit repeating bill */
 const recLatest=(g,r)=>g.expenses.filter(e=>e.rec===r.id).sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -583,7 +585,7 @@ function recSheet(g,r){openSheet(`<h3>Edit repeating bill</h3><form data-form="r
   <div><label class="f">Paid by</label><select class="inp" name="paidBy">${g.people.map(p=>`<option ${p===r.paidBy?'selected':''}>${esc(p)}</option>`).join('')}</select></div></div>
   <div class="two"><div><label class="f">Every</label><select class="inp" name="cycle"><option value="monthly" ${r.cycle!=='weekly'?'selected':''}>month</option><option value="weekly" ${r.cycle==='weekly'?'selected':''}>week</option></select></div><div><label class="f">Next one on</label><input class="inp" type="date" name="next" required value="${r.next}"></div></div>
   <label class="f">Split between</label>${g.people.map(p=>`<label class="check"><input type="checkbox" name="among" value="${esc(p)}" ${r.among.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}
-  ${(()=>{const L=recLatest(g,r);return L?`<label class="check"><input type="checkbox" name="applylatest" checked> Also update the one added on ${nice(L.date)}</label><p class="muted">Older bills stay as they were.</p>`:`<label class="check"><input type="checkbox" name="addnow"> Add this month's now (don't wait until ${nice(r.next)})</label>`})()}
+  ${(()=>{const L=recLatest(g,r);return L?`<label class="check"><input type="checkbox" name="applylatest" checked> Also change the ${nice(L.date)} bill</label><p class="muted">Older ones stay the same.</p>`:`<label class="check"><input type="checkbox" name="addnow"> Add this month's now (don't wait until ${nice(r.next)})</label>`})()}
   <button class="btn" style="margin-top:10px">Save changes</button>
   <button type="button" class="btn danger" data-act="delrec" data-id="${r.id}" style="margin-top:10px">Stop repeating</button></form>`)}
 
@@ -597,15 +599,15 @@ function editGroupSheet(g){const b=balances(g);openSheet(`<h3>Edit group</h3><fo
 const ordinal=n=>{n=+n;return n+(['th','st','nd','rd'][(n%10>3||[11,12,13].includes(n%100))?0:n%10])};
 function balSheet(){const M=S.money,inc=[...(M.incomes||[])];while(inc.length<3)inc.push({name:'',amount:'',day:''});if(!inc[0].day)inc[0].day=S.payday;if(!inc[0].name)inc[0].name='Pay';
   openSheet(`<h3>Money in</h3><p class="sub" style="margin-bottom:6px">What lands in your account each month, and when.</p><form data-form="bal">
-  <div class="incrow" style="margin-top:12px"><label class="f" style="margin:0">Name</label><label class="f" style="margin:0">Amount (£)</label><label class="f" style="margin:0">Day</label></div>
+  <div class="incrow" style="margin-top:12px"><label class="f" style="margin:0">Name</label><label class="f" style="margin:0">Amount (£)</label><label class="f" style="margin:0">Day paid</label></div>
   ${inc.slice(0,3).map((x,i)=>`<div class="incrow"><input class="inp" name="n${i}" maxlength="20" value="${esc(x.name)}" placeholder="${i?'e.g. Student loan':'Pay'}"><input class="inp" name="a${i}" type="number" step="0.01" min="0" inputmode="decimal" value="${x.amount}" placeholder="${i?'optional':'e.g. 1650'}" ${i?'':'required'}><input class="inp" name="d${i}" type="number" min="1" max="31" inputmode="numeric" value="${x.day}" placeholder="${i?'–':'25'}" ${i?'':'required'}></div>`).join('')}
-  <p class="muted">Use take-home pay (after tax). The first one sets your payday.</p>
-  <label class="f">Already spent since your last payday? (£, optional)</label><input class="inp" name="already" type="number" step="0.01" min="0" inputmode="decimal" value="${(M.spends||[]).filter(x=>x.pre&&x.date>=iso(periodStart(payPeriodEnd()))).reduce((a,x)=>a+x.amt,0)||''}" placeholder="e.g. 220">
+  <p class="muted">Use your take-home pay (after tax). Your payday is the day the first one arrives.</p>
+  <label class="f">Spent since your last payday? (£, optional)</label><input class="inp" name="already" type="number" step="0.01" min="0" inputmode="decimal" value="${(M.spends||[]).filter(x=>x.pre&&x.date>=iso(periodStart(payPeriodEnd()))).reduce((a,x)=>a+x.amt,0)||''}" placeholder="e.g. 220">
   <p class="muted">A rough guess is fine. It keeps your daily number realistic if you're starting mid-month.</p>
   <label class="f">Safety buffer to keep aside each month (£, optional)</label><input class="inp" name="buffer" type="number" step="1" min="0" inputmode="decimal" value="${M.buffer||''}" placeholder="e.g. 50">
-  <label class="check"><input type="checkbox" name="goals" ${M.goals?'checked':''}> Set aside money each month for goals with a deadline</label>
+  <label class="check"><input type="checkbox" name="goals" ${M.goals?'checked':''}> Put money aside each month for goals with a deadline</label>
   <button class="btn" style="margin-top:12px">Save</button></form>`)}
-function spentSheet(){openSheet(`<h3>I spent…</h3><form data-form="spent"><label class="f">Amount (£)</label><input class="inp" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00">
+function spentSheet(){openSheet(`<h3>Log spending</h3><form data-form="spent"><label class="f">Amount (£)</label><input class="inp" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00">
   <div class="chips" style="margin-top:10px">${[3,5,10,20].map(v=>`<button type="button" class="qchip" data-act="fill" data-v="${v}">£${v}</button>`).join('')}</div>
   <label class="f">What on? (optional)</label><input class="inp" name="note" maxlength="30" placeholder="e.g. Coffee, Uber, lunch">
   <button class="btn" style="margin-top:16px">Log it</button></form>`)}
@@ -615,8 +617,8 @@ let mealCover=[];
 function mealSheet(){mealCover=[];openSheet(`<h3>🍽️ Quick bill split</h3><form data-form="meal" data-calc>
   <div class="two"><div><label class="f">Bill total (£)</label><input class="inp" name="total" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
   <div><label class="f">How many people?</label><div class="stepper"><button type="button" data-act="ppl" data-v="-1">−</button><input class="inp" name="people" type="number" min="1" max="50" value="2" inputmode="numeric"><button type="button" data-act="ppl" data-v="1">+</button></div></div></div>
-  <label class="f">Add service / tip</label><div class="catpick">${[['0','None'],['10','10%'],['12.5','12.5%'],['15','15%']].map((t,i)=>`<label><input type="radio" name="tip" value="${t[0]}" ${i===0?'checked':''}><span>${t[1]}</span></label>`).join('')}</div>
-  <label class="f">Anyone you're covering? (birthday, partner…)</label><div style="display:flex;gap:8px"><input class="inp" name="cover" maxlength="20" placeholder="Name"><button type="button" class="btn sm" data-act="addcover">Add</button></div>
+  <label class="f">Service or tip</label><div class="catpick">${[['0','None'],['10','10%'],['12.5','12.5%'],['15','15%']].map((t,i)=>`<label><input type="radio" name="tip" value="${t[0]}" ${i===0?'checked':''}><span>${t[1]}</span></label>`).join('')}</div>
+  <label class="f">Paying for anyone? (birthday, partner…)</label><div style="display:flex;gap:8px"><input class="inp" name="cover" maxlength="20" placeholder="Name"><button type="button" class="btn sm" data-act="addcover">Add</button></div>
   <div class="people" id="covers" style="margin-top:8px"></div>
   <label class="check"><input type="checkbox" name="round"> Round each share up to the nearest £1</label>
   <div id="mealres" class="mealres"></div>
@@ -624,7 +626,7 @@ function mealSheet(){mealCover=[];openSheet(`<h3>🍽️ Quick bill split</h3><f
   <div id="mealsave" hidden>
     <h2 style="margin-top:22px">Track who's paid</h2>
     <label class="f">What was it?</label><input class="inp" name="what" maxlength="30" value="Dinner">
-    <label class="f">Add it to</label><select class="inp" name="dest"><option value="new">➕ A new group for this meal</option>${S.groups.map(g=>`<option value="${g.id}">${g.emoji} ${esc(g.name)}</option>`).join('')}</select>
+    <label class="f">Save it to</label><select class="inp" name="dest"><option value="new">➕ A new group for this meal</option>${S.groups.map(g=>`<option value="${g.id}">${g.emoji} ${esc(g.name)}</option>`).join('')}</select>
     <div id="mealwho"></div>
     <label class="f">Who paid the bill?</label><select class="inp" name="payer" id="mealpayer"><option value="${ME}">You</option></select>
     <button type="button" class="btn" data-act="mealconfirm" style="margin-top:16px">Save and open group</button>
@@ -634,7 +636,7 @@ function mealNames(){const f=$('#sheet form[data-form=meal]');if(!f)return[];con
   const g=S.groups.find(x=>x.id===dest);const picked=[...f.querySelectorAll('[name=mp]:checked')].map(x=>x.value);
   const extra=(f.others?f.others.value:'').split(',').map(x=>x.trim()).filter(x=>x&&!['you','me'].includes(x.toLowerCase())&&!g.people.includes(x));return [...picked,...extra]}
 function mealWho(){const f=$('#sheet form[data-form=meal]');if(!f)return;const v=mealVals(),need=v.n-1,dest=f.dest.value,el=$('#mealwho');const keep=mealNames();
-  if(dest==='new')el.innerHTML=`<label class="f">Who else was there? (${need} name${need===1?'':'s'}, comma separated)</label><input class="inp" name="names" data-mw value="${esc([...new Set([...mealCover,...keep])].join(', '))}" placeholder="e.g. Jess, Sam">`;
+  if(dest==='new')el.innerHTML=`<label class="f">Who else was there? Add ${need} name${need===1?'':'s'}${need>1?', separated by commas':''}</label><input class="inp" name="names" data-mw value="${esc([...new Set([...mealCover,...keep])].join(', '))}" placeholder="e.g. Jess, Sam">`;
   else{const g=S.groups.find(x=>x.id===dest);el.innerHTML=`<label class="f">Who was there? (pick ${need})</label>${g.people.filter(p=>p!==ME).map(p=>`<label class="check"><input type="checkbox" name="mp" value="${esc(p)}" ${keep.includes(p)||mealCover.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}<label class="f">Anyone else? (comma separated, added to the group)</label><input class="inp" name="others" data-mw placeholder="e.g. Tom">`}
   mealPayer()}
 function mealPayer(){const sel=$('#mealpayer');if(!sel)return;const cur=sel.value;const opts=[ME,...mealNames()];sel.innerHTML=opts.map(p=>`<option value="${esc(p)}" ${p===cur?'selected':''}>${p===ME?'You':esc(p)}</option>`).join('')}
@@ -658,11 +660,11 @@ function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:
   ${CONFIG.VERIFY_URL?'<p class="muted" style="text-align:center;margin-top:10px">Pro unlocks on this phone straight after payment.</p>':''}
 `)}
 
-function settingsSheet(){openSheet(`<h3>Settings</h3><form data-form="settings"><div class="two"><div><label class="f">Name</label><input class="inp" name="name" value="${esc(S.name)}" maxlength="20"></div><div><label class="f">Payday (day)</label><input class="inp" name="payday" type="number" min="1" max="31" value="${S.payday}"></div></div><button class="btn" style="margin-top:12px">Save</button></form>
-  <label class="f" style="margin-top:22px">Theme ${S.pro?'':'(Pro)'}</label><div class="swatches">${ACCENTS.map(c=>`<button data-act="accent" data-v="${c}" style="background:${c}" class="${c===S.accent?'on':''}" aria-label="Theme colour"></button>`).join('')}</div>
+function settingsSheet(){openSheet(`<h3>Settings</h3><form data-form="settings"><div class="two"><div><label class="f">Name</label><input class="inp" name="name" value="${esc(S.name)}" maxlength="20"></div><div><label class="f">Payday (day of month)</label><input class="inp" name="payday" type="number" min="1" max="31" value="${S.payday}"></div></div><button class="btn" style="margin-top:12px">Save</button></form>
+  <label class="f" style="margin-top:22px">Colour theme ${S.pro?'':'(Pro)'}</label><div class="swatches">${ACCENTS.map(c=>`<button data-act="accent" data-v="${c}" style="background:${c}" class="${c===S.accent?'on':''}" aria-label="Theme colour"></button>`).join('')}</div>
   <label class="f" style="margin-top:22px">Your data</label><div class="btns" style="margin-top:0"><button class="btn sm ghost" data-act="backup" style="flex:1">Backup</button><button class="btn sm ghost" data-act="restore" style="flex:1">Restore</button></div><button class="btn ghost" data-act="xlsx" style="margin-top:8px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>
   <input type="file" id="restorefile" accept="application/json" hidden>
-  <p class="muted" style="margin-top:12px">🔒 Everything you add stays on this device. No account, no bank login, no tracking. Back up now and then, and back up before you switch phones.</p>
+  <p class="muted" style="margin-top:12px">🔒 Everything you add stays on this device. No account, no bank login, no tracking. Back up now and then, especially before you change phones.</p>
   ${S.pro?'<p class="muted">💎 Pro unlocked. Thank you!</p>':'<button class="btn" data-act="pro" style="margin-top:8px">💎 Get Brassic Pro</button>'}
   <button class="btn danger" data-act="reset" style="margin-top:12px">Delete all my data</button>
   <p class="muted" style="text-align:center;margin-top:14px">Brassic v${CONFIG.VERSION} · <a href="privacy.html">Privacy</a> · <a href="mailto:getbrassic@gmail.com">Contact</a><br>getbrassic@gmail.com</p>`)}

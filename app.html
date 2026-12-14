@@ -176,7 +176,7 @@ a{color:var(--acc)}
 <div id="app"></div>
 <nav class="tabs" id="nav" hidden>
   <button data-tab="home"><span>🏠</span>Home</button>
-  <button data-tab="subs"><span>🔁</span>Subs</button>
+  <button data-tab="subs"><span>📅</span>Bills</button>
   <button data-tab="spend"><span>💷</span>Spend</button>
   <button data-tab="split"><span>🧾</span>Split</button>
   <button data-tab="goals"><span>🎯</span>Goals</button>
@@ -191,7 +191,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.9.0'
+  VERSION:'1.10.0'
 };
 /* ============================================================ */
 
@@ -202,6 +202,10 @@ const GOAL_EMOJIS=['✈️','🎧','💻','🚗','🏠','🎓','👟','🎮','�
 const GROUP_EMOJIS=['🏠','🍕','✈️','🎉','🛒','⚡','🎓','🏖️'];
 const QUICK=[['Netflix','📺'],['Spotify','🎵'],['Disney+','🎬'],['Amazon Prime','📦'],['Game Pass','🎮'],['PS Plus','🎮'],['Apple Music','🎵'],['YouTube Premium','📺'],['Gym','💪'],['iCloud','☁️'],['Phone','📱']];
 const CATS=['Entertainment','Music','Gaming','Fitness','Food','Phone & internet','Software','Shopping','Other'];
+const BILL_CATS=['Credit card','Loan','Car finance','Car insurance','Insurance','Phone contract','Council tax','Energy','Water','Rent / mortgage','Childcare','Other bill'];
+const BILL_EMOJIS=['💳','🏦','🚗','🛡️','📱','🏛️','⚡','💧','🏠','👶','🧾','🚲'];
+const QUICK_BILLS=[['Credit card','💳','Credit card'],['Car insurance','🚗','Car insurance'],['Car finance','🚗','Car finance'],['Phone contract','📱','Phone contract'],['Council tax','🏛️','Council tax'],['Energy','⚡','Energy'],['Loan','🏦','Loan'],['Contents insurance','🛡️','Insurance']];
+const isBill=x=>x.kind==='bill';
 const ACCENTS=['#c6f432','#5ad1ff','#ff8fd0','#ffb347','#8b7cff'];
 const ME='You';
 
@@ -312,7 +316,9 @@ function safeCalc(){const M=S.money=Object.assign({incomes:[],buffer:0,goals:tru
   const end=payPeriodEnd(),start=periodStart(end),sIso=iso(start),eIso=iso(end),t=today();
   const daysLeft=Math.max(1,Math.round((end-t)/864e5)),daysTotal=Math.max(1,Math.round((end-start)/864e5));
   const income=M.incomes.reduce((a,x)=>a+(+x.amount||0),0),items=[];
-  const subsM=S.subs.reduce((a,x)=>a+perMonth(x),0);if(subsM>.005)items.push({k:'fixed',i:'🔁',l:'Subscriptions ('+S.subs.length+')',a:subsM});
+  const nb=S.subs.filter(isBill).length,ns=S.subs.length-nb,billM=billsMonthly(),subsM=subsMonthly();
+  if(billM>.005)items.push({k:'fixed',i:'📅',l:'Bills ('+nb+')',a:billM});
+  if(subsM>.005)items.push({k:'fixed',i:'🔁',l:'Subscriptions ('+ns+')',a:subsM});
   S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(!r.among.includes(ME))return;const per=r.cycle==='weekly'?r.amount*52/12:r.amount;items.push({k:'fixed',i:catOf(r)[1],l:r.desc+' (your share)',a:per/r.among.length})}));
   const sIso0=iso(start),eIso0=iso(end),goalSp=[];let gs=0;
   S.goals.forEach(g=>{const logs=(g.log||[]).filter(x=>x.date>=sIso0&&x.date<eIso0),dep=logs.reduce((a,x)=>a+x.amt,0);
@@ -333,6 +339,8 @@ function ring(p,s=64,w=7,c='var(--acc)'){const r=(s-w)/2,C=2*Math.PI*r,o=C*(1-Ma
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
 function setAccent(){document.documentElement.style.setProperty('--acc',S.accent||'#c6f432')}
 const totalMonthly=()=>S.subs.reduce((a,s)=>a+perMonth(s),0);
+const subsMonthly=()=>S.subs.filter(x=>!isBill(x)).reduce((a,s)=>a+perMonth(s),0);
+const billsMonthly=()=>S.subs.filter(isBill).reduce((a,s)=>a+perMonth(s),0);
 const totalSaved=()=>S.goals.reduce((a,g)=>a+g.saved,0);
 
 /* ---------- splits ---------- */
@@ -387,13 +395,13 @@ function vOnboard(){return `<div class="onb fade">
 const V={
 home(){
   const pd=nextPayday(),dleft=Math.round((pd-today())/864e5);
-  const m=totalMonthly(),net=myNet();
+  const m=subsMonthly(),net=myNet();
   const hr=new Date().getHours(),greet=hr<12?'Morning':hr<18?'Afternoon':'Evening';
   const up=S.subs.filter(s=>daysUntil(s.next)<=14).sort((a,b)=>a.next.localeCompare(b.next));
   const dueBefore=S.subs.filter(s=>parse(s.next)<=pd).reduce((a,s)=>a+s.amount,0);
   let h=`<p class="sub">${greet}${S.name?', '+esc(S.name):''} 👋</p>
   <div class="hero"><div class="lbl">Payday</div><div class="big">${dleft===0?'Today!':dleft}</div><div class="lbl">${dleft===0?'Treat yourself (a bit) 🎉':(dleft===1?'day to go':'days to go')+' · '+pd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
-  <div class="row"><div class="chip">🔁 ${money(dueBefore)} in subs before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day safe'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
+  <div class="row"><div class="chip">📅 ${money(dueBefore)} in bills & subs before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day safe'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
   <div class="stats"><button class="stat" data-act="tab" data-v="subs"><span>Subs / year ›</span><b style="color:var(--coral)">${money0(m*12)}</b></button>
   <button class="stat" data-act="tab" data-v="goals"><span>In goals ›</span><b style="color:var(--vio)">${money0(totalSaved())}</b></button>
   <button class="stat" data-act="gosplit"><span>${net<-.005?'You owe':'Owed to you'} ›</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></button></div>`;
@@ -405,24 +413,23 @@ home(){
   if(!BI.standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><button class="grow" data-act="installsheet" style="text-align:left;font-weight:700">Add Brassic to your home screen <span class="pos">›</span></button><button data-act="hideinstall" class="muted" aria-label="Hide" style="padding:6px">✕</button></div>`;
   const ins=insight();if(ins)h+=`<h2>Brassic says</h2><div class="insight">${ins}</div>`;
   h+=`<h2>Coming up <small>next 14 days</small></h2>`;
-  h+=up.length?`<div class="list">${up.map(subRow).join('')}</div>`:`<div class="card sub">Nothing due in the next two weeks. ${S.subs.length?'Nice. 😌':'<a href="#" data-act="tab" data-v="subs">Add your subscriptions →</a>'}</div>`;
+  h+=up.length?`<div class="list">${up.map(subRow).join('')}</div>`:`<div class="card sub">Nothing due in the next two weeks. ${S.subs.length?'Nice. 😌':'<a href="#" data-act="tab" data-v="subs">Add your bills and subscriptions →</a>'}</div>`;
   h+=`<h2>Goals <small><a href="#" data-act="tab" data-v="goals">See all</a></small></h2>`;
   h+=S.goals.length?`<div class="goals-row">${S.goals.map(g=>`<button class="gmini" data-act="addmoney" data-id="${g.id}"><div class="ringwrap">${ring(g.saved/g.target,76,8)}<span class="in">${g.emoji}</span></div><div class="t" style="margin-top:8px;font-size:13.5px">${esc(g.name)}</div><div class="d">${Math.floor(Math.min(1,g.saved/g.target)*100)}%</div></button>`).join('')}</div>`:`<div class="card sub">No goals yet. <a href="#" data-act="newgoal">Start saving for something →</a></div>`;
   return h;
 },
 subs(){
-  const m=totalMonthly();
-  const list=[...S.subs].sort((a,b)=>a.next.localeCompare(b.next));
-  let h=`<h1>Subscriptions</h1><p class="sub">${S.subs.length} active · ${money(m)}/month</p>`;
-  if(S.subs.length){
-    h+=`<div class="hero" style="background:var(--coral);color:#fff"><div class="lbl">That's a year of</div><div class="big">${money0(m*12)}</div><div class="lbl">${weeklyEquiv(m*12)}</div></div>`;
-    h+=`<h2>All subs <small>by next payment</small></h2><div class="list">${list.map(subRow).join('')}</div>`;
-    h+=`<div class="btns"><button class="btn" data-act="newsub">+ Add</button><button class="btn ghost" data-act="ics">📅 Add to calendar</button></div>`;
-    h+=`<p class="muted" style="margin-top:10px">Tip: “Add to calendar” puts every payment in your phone's calendar with a reminder the day before. Free, and it works even when Brassic is closed.</p>`;
-  }else{
-    h+=`<div class="empty" style="margin-top:16px"><div class="e">🔁</div><b>What's quietly draining your account?</b><p>Add your subscriptions and see what they really cost you each year. Most people are surprised.</p><button class="btn" data-act="newsub">+ Add a subscription</button></div>`;
-  }
-  h+=`<h2>Quick add</h2><div class="chips">${QUICK.map(([n,e])=>`<button class="qchip" data-act="newsub" data-name="${esc(n)}" data-emoji="${e}">${e} ${esc(n)}</button>`).join('')}</div>`;
+  const bills=[...S.subs].filter(isBill).sort((a,b)=>a.next.localeCompare(b.next)),subs=[...S.subs].filter(x=>!isBill(x)).sort((a,b)=>a.next.localeCompare(b.next));
+  const bm=billsMonthly(),sm=subsMonthly();
+  let h=`<h1>Bills & subscriptions</h1><p class="sub">${S.subs.length?money(bm+sm)+' a month going out':'Everything that leaves your account each month'}</p>`;
+  if(S.subs.length)h+=`<div class="hero" style="background:var(--coral);color:#fff"><div class="lbl">Every month</div><div class="big">${money0(bm+sm)}</div><div class="lbl">${bills.length?money0(bm)+' bills':''}${bills.length&&subs.length?' · ':''}${subs.length?money0(sm)+' subs':''}</div>${subs.length?`<div class="row"><div class="chip" style="background:rgba(255,255,255,.18)">Subscriptions alone: ${money0(sm*12)} a year</div></div>`:''}</div>`;
+  h+=`<h2>Bills <small>${bills.length?money(bm)+'/month':'credit cards, insurance, phone…'}</small></h2>`;
+  h+=bills.length?`<div class="list">${bills.map(subRow).join('')}</div>`:`<div class="card sub">No bills yet. Add your credit card, car insurance, phone contract or council tax below.</div>`;
+  h+=`<div class="chips" style="margin-top:10px">${QUICK_BILLS.map(([n,e,c])=>`<button class="qchip" data-act="newsub" data-kind="bill" data-cat="${esc(c)}" data-name="${esc(n)}" data-emoji="${e}">${e} ${esc(n)}</button>`).join('')}<button class="qchip" data-act="newsub" data-kind="bill">＋ Other bill</button></div>`;
+  h+=`<h2>Subscriptions <small>${subs.length?money(sm)+'/month':'Netflix, Spotify, gym…'}</small></h2>`;
+  h+=subs.length?`<div class="list">${subs.map(subRow).join('')}</div>`:`<div class="empty" style="margin-top:4px"><div class="e">🔁</div><b>What's quietly draining your account?</b><p>Add your subscriptions and see what they really cost you each year. Most people are surprised.</p></div>`;
+  h+=`<div class="chips" style="margin-top:10px">${QUICK.map(([n,e])=>`<button class="qchip" data-act="newsub" data-name="${esc(n)}" data-emoji="${e}">${e} ${esc(n)}</button>`).join('')}<button class="qchip" data-act="newsub">＋ Other sub</button></div>`;
+  if(S.subs.length)h+=`<div class="btns" style="margin-top:20px"><button class="btn ghost" data-act="ics">📅 Add all to my calendar</button></div><p class="muted" style="margin-top:10px">Puts every payment in your phone's calendar with a reminder the day before. Free, and it works even when Brassic is closed.</p>`;
   return h;
 },
 spend(){
@@ -468,10 +475,10 @@ goals(){
   return h;
 }};
 
-function subRow(s){const d=daysUntil(s.next);return `<button class="item" data-act="editsub" data-id="${s.id}"><div class="emo">${s.emoji}</div><div class="grow"><div class="t">${esc(s.name)}${d<=3?'<span class="tag soon">'+(d<=0?'TODAY':d+'D')+'</span>':''}${s.cut?'<span class="tag cut">CUT?</span>':''}</div><div class="d">${money(s.amount)}/${cycleLbl[s.cycle]} · ${nice(s.next)}, ${when(d)}</div></div><div class="amt">${money0(perYear(s))}<small>a year</small></div></button>`}
+function subRow(s){const d=daysUntil(s.next);return `<button class="item" data-act="editsub" data-id="${s.id}"><div class="emo">${s.emoji}</div><div class="grow"><div class="t">${esc(s.name)}${d<=3?'<span class="tag soon">'+(d<=0?'TODAY':d+'D')+'</span>':''}${s.cut&&!isBill(s)?'<span class="tag cut">CUT?</span>':''}</div><div class="d">${s.vary?'~':''}${money(s.amount)}/${cycleLbl[s.cycle]} · ${nice(s.next)}, ${when(d)}</div></div><div class="amt">${money0(perYear(s))}<small>a year</small></div></button>`}
 function weeklyEquiv(y){const opts=[[35,'cinema trips 🍿'],[12,'meal deals 🥪'],[60,'gig tickets 🎤'],[5,'pints 🍺']];const[p,l]=opts[Math.floor(y)%opts.length];const n=Math.floor(y/p);return n>=2?`or about ${n} ${l}`:'per year'}
 function insight(){
-  if(S.subs.length){const top=[...S.subs].sort((a,b)=>perYear(b)-perYear(a))[0];const cut=S.subs.filter(s=>s.cut);
+  const SB=S.subs.filter(x=>!isBill(x));if(SB.length){const top=[...SB].sort((a,b)=>perYear(b)-perYear(a))[0];const cut=SB.filter(s=>s.cut);
     if(cut.length){const c=cut.reduce((a,s)=>a+perYear(s),0);return `You've flagged <b>${cut.length}</b> sub${cut.length>1?'s':''} to cut. Cancelling ${cut.length>1?'them':'it'} frees up <b>${money0(c)}</b> a year.${S.goals[0]?' That could go straight into '+esc(S.goals[0].emoji+' '+S.goals[0].name)+'.':''}`}
     const g=S.goals.find(g=>g.saved<g.target);
     if(g)return `Your priciest sub is <b>${esc(top.name)}</b> at ${money0(perYear(top))} a year. Pausing it would cover <b>${Math.min(100,Math.round(perYear(top)/(g.target-g.saved)*100))}%</b> of what's left for ${esc(g.emoji+' '+g.name)}.`;
@@ -502,18 +509,20 @@ function ask(msg,fn,yes='Delete'){_ask=fn;openSheet(`<h3>${esc(msg)}</h3><p clas
 function closeSheet(){document.body.classList.remove('sheet')}
 const emoPick=(set,cur,name='emoji')=>`<div class="emopick">${set.map(e=>`<label><input type="radio" name="${name}" value="${e}" ${e===cur?'checked':''}><span>${e}</span></label>`).join('')}</div>`;
 
-function subSheet(s,preset={}){const n=!s;s=s||{name:preset.name||'',emoji:preset.emoji||'📺',amount:'',cycle:'monthly',next:iso(today()),cat:'Entertainment',cut:false};
-  const em=EMOJIS.includes(s.emoji)?EMOJIS:[s.emoji,...EMOJIS];
-  openSheet(`<h3>${n?'New subscription':'Edit subscription'}</h3><form data-form="sub" data-id="${s.id||''}">
-  <label class="f">Name</label><input class="inp" name="name" value="${esc(s.name)}" required maxlength="40" placeholder="e.g. Netflix">
-  <div class="two"><div><label class="f">Price (£)</label><input class="inp" name="amount" type="number" step="0.01" min="0" inputmode="decimal" value="${s.amount}" required placeholder="0.00"></div>
+function subSheet(s,preset={}){const n=!s;const kind=s?(s.kind||'sub'):(preset.kind||'sub');const bill=kind==='bill';
+  s=s||{name:preset.name||'',emoji:preset.emoji||(bill?'💳':'📺'),amount:'',cycle:'monthly',next:iso(today()),cat:preset.cat||(bill?'Other bill':'Entertainment'),cut:false,vary:preset.cat==='Credit card'};
+  const set=bill?BILL_EMOJIS:EMOJIS,em=set.includes(s.emoji)?set:[s.emoji,...set],cats=bill?BILL_CATS:CATS;
+  openSheet(`<h3>${n?(bill?'New bill':'New subscription'):(bill?'Edit bill':'Edit subscription')}</h3><form data-form="sub" data-id="${s.id||''}">
+  <input type="hidden" name="kind" value="${kind}">
+  <label class="f">Name</label><input class="inp" name="name" value="${esc(s.name)}" required maxlength="40" placeholder="${bill?'e.g. Barclaycard, Admiral car insurance':'e.g. Netflix'}">
+  <div class="two"><div><label class="f">${bill?'Usual amount (£)':'Price (£)'}</label><input class="inp" name="amount" type="number" step="0.01" min="0" inputmode="decimal" value="${s.amount}" required placeholder="0.00"></div>
   <div><label class="f">Every</label><select class="inp" name="cycle">${['weekly','monthly','yearly'].map(c=>`<option value="${c}" ${c===s.cycle?'selected':''}>${cycleLbl[c]}</option>`).join('')}</select></div></div>
   <div class="two"><div><label class="f">Next payment</label><input class="inp" name="next" type="date" value="${s.next}" required></div>
-  <div><label class="f">Category</label><select class="inp" name="cat">${CATS.map(c=>`<option ${c===s.cat?'selected':''}>${c}</option>`).join('')}</select></div></div>
+  <div><label class="f">Category</label><select class="inp" name="cat">${(cats.includes(s.cat)?cats:[s.cat,...cats]).map(c=>`<option ${c===s.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
   <label class="f">Icon</label>${emoPick(em,s.emoji)}
-  <label class="check"><input type="checkbox" name="cut" ${s.cut?'checked':''}> Thinking of cancelling this</label>
-  <button class="btn" style="margin-top:8px">${n?'Add subscription':'Save'}</button>
-  ${n?'':`<button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
+  ${bill?`<label class="check"><input type="checkbox" name="vary" ${s.vary?'checked':''}> The amount changes each month (use a typical amount)</label>`:`<label class="check"><input type="checkbox" name="cut" ${s.cut?'checked':''}> Thinking of cancelling this</label>`}
+  <button class="btn" style="margin-top:8px">${n?(bill?'Add bill':'Add subscription'):'Save'}</button>
+  ${n?'':`<button type="button" class="btn ghost" data-act="switchkind" data-id="${s.id}" style="margin-top:10px">Move to ${bill?'subscriptions':'bills'}</button><button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
 
 function goalSheet(g){const n=!g;if(n&&!S.pro&&S.goals.length>=FREE_GOALS)return proSheet('More goals');g=g||{name:'',emoji:'✈️',target:'',saved:0,deadline:''};
   openSheet(`<h3>${n?'New goal':'Edit goal'}</h3><form data-form="goal" data-id="${g.id||''}">
@@ -674,11 +683,11 @@ function exportBook(){const M=S.money||{},c=safeCalc(),sheets=[],mon=n=>({money:
   const sum=[['Brassic summary',''],['Exported',{date:iso(today())}],['Name',S.name||''],['Payday (day of month)',S.payday]];
   if(c){sum.push(['',''],[{b:'This pay month'},`${nice(iso(c.start))} to ${nice(iso(c.end))}`],['Money in',mon(c.income)],['Bills & subscriptions',mon(c.fixed)],['Goal savings',mon(c.goals)],['Safety buffer',mon(c.buffer)],[{b:'Spending money'},{money:c.monthly,bold:true}],['Spent so far',mon(c.spent)],[{b:'Left this month'},{money:c.left,bold:true}],['Days until payday',c.daysLeft],['Safe to spend per day',mon(Math.max(0,c.perDay))])}
   else sum.push(['',''],['Add your pay in the Spend tab to see your monthly budget here.','']);
-  sum.push(['',''],['Subscriptions per year',mon(totalMonthly()*12)],['Saved towards goals',mon(totalSaved())]);
+  sum.push(['',''],['Bills per month',mon(billsMonthly())],['Subscriptions per year',mon(subsMonthly()*12)],['Saved towards goals',mon(totalSaved())]);
   sheets.push({name:'Summary',rows:sum,widths:[30,26]});
   // Monthly budget
   const bud=[['Item','Type','Per month']];(M.incomes||[]).forEach(x=>bud.push([x.name+' ('+ordinal(x.day)+')','Money in',mon(+x.amount)]));
-  S.subs.forEach(x=>bud.push([x.name,'Subscription',mon(-perMonth(x))]));
+  S.subs.forEach(x=>bud.push([x.name,isBill(x)?'Bill':'Subscription',mon(-perMonth(x))]));
   S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(r.among.includes(ME))bud.push([r.desc+' (your share, '+g.name+')','Shared bill',mon(-shareOf(r,ME)*(r.cycle==='weekly'?52/12:1))])}));
   if(c&&c.goals>.005)bud.push(['Goal savings','Saving',mon(-c.goals)]);if(c&&c.buffer>0)bud.push(['Safety buffer','Saving',mon(-c.buffer)]);
   if(c)bud.push([{b:'Spending money'},'',{money:c.monthly,bold:true}]);
@@ -691,10 +700,10 @@ function exportBook(){const M=S.money||{},c=safeCalc(),sheets=[],mon=n=>({money:
   all.sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>sp.push([{date:x.date},x.note,mon(x.amt),x.src]));
   sheets.push({name:'Spending',rows:sp,widths:[12,36,12,26]});
   // Subscriptions
-  const sb=[['Name','Category','Price','Every','Per month','Per year','Next payment','Thinking of cancelling']];
-  S.subs.forEach(x=>sb.push([x.name,x.cat||'',mon(x.amount),cycleLbl[x.cycle],mon(perMonth(x)),mon(perYear(x)),{date:x.next},x.cut?'Yes':'']));
-  if(S.subs.length)sb.push([{b:'Total'},'','','',{money:totalMonthly(),bold:true},{money:totalMonthly()*12,bold:true},'','']);
-  sheets.push({name:'Subscriptions',rows:sb,widths:[22,16,11,9,12,12,14,12]});
+  const sb=[['Name','Type','Category','Price','Every','Per month','Per year','Next payment','Notes']];
+  [...S.subs].sort((a,b)=>(isBill(b)-isBill(a))||a.name.localeCompare(b.name)).forEach(x=>sb.push([x.name,isBill(x)?'Bill':'Subscription',x.cat||'',mon(x.amount),cycleLbl[x.cycle],mon(perMonth(x)),mon(perYear(x)),{date:x.next},x.vary?'Amount varies':x.cut?'Thinking of cancelling':'']));
+  if(S.subs.length)sb.push([{b:'Total'},'','','','',{money:totalMonthly(),bold:true},{money:totalMonthly()*12,bold:true},'','']);
+  sheets.push({name:'Bills & subs',rows:sb,widths:[22,13,16,11,9,12,12,14,22]});
   // Groups
   const gr=[['Group','Date','What','Category','Amount','Paid by','Split between','Your share','Type']];
   S.groups.forEach(g=>[...g.expenses].sort((a,b)=>a.date.localeCompare(b.date)).forEach(e=>gr.push([g.name,{date:e.date},e.desc,e.settle?'':catOf(e)[2],mon(e.amount),e.paidBy,e.settle?'→ '+e.among[0]:e.among.join(', ')+(e.cov&&e.cov.length?' (covered: '+e.cov.join(', ')+')':''),e.settle?'':mon(shareOf(e,ME)),e.settle?'Payment':e.rec?'Repeating bill':'One-off'])));
@@ -721,9 +730,10 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const A={
   tab:e=>{tab=e.dataset.v;openGroup=null;render();scrollTo(0,0)},
   settings:()=>settingsSheet(), pro:()=>proSheet(),
-  newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji}),
+  newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),
+  switchkind:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);x.kind=isBill(x)?'sub':'bill';if(x.kind==='bill')x.cut=false;x.cat=x.kind==='bill'?'Other bill':'Other';done('Moved to '+(x.kind==='bill'?'bills':'subscriptions'))},
   editsub:e=>subSheet(S.subs.find(s=>s.id===e.dataset.id)),
-  delsub:e=>{ask('Delete this subscription?',()=>{S.subs=S.subs.filter(s=>s.id!==e.dataset.id);done('Deleted')})},
+  delsub:e=>{ask('Delete this?',()=>{S.subs=S.subs.filter(s=>s.id!==e.dataset.id);done('Deleted')})},
   newgoal:()=>goalSheet(), editgoal:e=>goalSheet(S.goals.find(g=>g.id===e.dataset.id)),
   delgoal:e=>{ask('Delete this goal?',()=>{S.goals=S.goals.filter(g=>g.id!==e.dataset.id);done('Goal deleted')})},
   addmoney:e=>moneySheet(S.goals.find(g=>g.id===e.dataset.id)),
@@ -807,7 +817,7 @@ document.addEventListener('submit',e=>{
   const d=Object.fromEntries(new FormData(f));
   if(k==='onboard'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));S.onboarded=true;const ask=!BI.standalone()&&!S.installPrompted;S.installPrompted=true;save();render();if(ask)setTimeout(installSheet,700);return}
   if(k==='settings'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));if(S.money&&S.money.incomes&&S.money.incomes[0])S.money.incomes[0].day=S.payday;done('Saved');return}
-  if(k==='sub'){const o={name:d.name.trim(),emoji:d.emoji||'✨',amount:r2(d.amount),cycle:d.cycle,next:d.next,cat:d.cat,cut:!!d.cut};
+  if(k==='sub'){const o={name:d.name.trim(),emoji:d.emoji||'✨',amount:r2(d.amount),cycle:d.cycle,next:d.next,cat:d.cat,cut:d.kind==='bill'?false:!!d.cut,kind:d.kind==='bill'?'bill':'sub',vary:d.kind==='bill'&&!!d.vary};
     const id=f.dataset.id;if(id)Object.assign(S.subs.find(s=>s.id===id),o);else S.subs.push({id:uid(),...o});rollSubs();done(id?'Saved':'Added '+o.name);return}
   if(k==='goal'){const o={name:d.name.trim(),emoji:d.emoji||'✨',target:r2(d.target),saved:r2(d.saved),deadline:d.deadline||''};
     const id=f.dataset.id;if(id)Object.assign(S.goals.find(g=>g.id===id),o);else S.goals.push({id:uid(),...o});done(id?'Saved':'Goal created 🎯');return}

@@ -191,7 +191,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic-bit.github.io/Brassic/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.8.0'
+  VERSION:'1.9.0'
 };
 /* ============================================================ */
 
@@ -314,13 +314,18 @@ function safeCalc(){const M=S.money=Object.assign({incomes:[],buffer:0,goals:tru
   const income=M.incomes.reduce((a,x)=>a+(+x.amount||0),0),items=[];
   const subsM=S.subs.reduce((a,x)=>a+perMonth(x),0);if(subsM>.005)items.push({k:'fixed',i:'🔁',l:'Subscriptions ('+S.subs.length+')',a:subsM});
   S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(!r.among.includes(ME))return;const per=r.cycle==='weekly'?r.amount*52/12:r.amount;items.push({k:'fixed',i:catOf(r)[1],l:r.desc+' (your share)',a:per/r.among.length})}));
-  if(M.goals){let gs=0;S.goals.forEach(g=>{const left=g.target-g.saved;if(left<=0||!g.deadline)return;const dl=daysUntil(g.deadline);if(dl<=0)return;gs+=Math.min(left,left/Math.max(1,dl/30.44))});if(gs>.005)items.push({k:'goals',i:'🎯',l:'Goal savings',a:gs})}
+  const sIso0=iso(start),eIso0=iso(end),goalSp=[];let gs=0;
+  S.goals.forEach(g=>{const logs=(g.log||[]).filter(x=>x.date>=sIso0&&x.date<eIso0),dep=logs.reduce((a,x)=>a+x.amt,0);
+    logs.forEach(x=>goalSp.push({id:x.id,goal:g.id,amt:x.amt,note:g.name+(x.amt>=0?' (saved)':' (taken out)'),icon:g.emoji,date:x.date}));
+    if(!M.goals||!g.deadline)return;const leftStart=g.target-(g.saved-dep);const dl=daysUntil(g.deadline);if(leftStart<=0||dl<=0)return;
+    const planned=Math.min(leftStart,leftStart/Math.max(1,dl/30.44));gs+=Math.max(0,planned-Math.max(0,dep))});
+  if(gs>.005)items.push({k:'goals',i:'🎯',l:'Goal savings (still to put in)',a:gs});
   if(+M.buffer>0)items.push({k:'buffer',i:'🛟',l:'Safety buffer',a:+M.buffer});
   const fixed=items.filter(x=>x.k==='fixed').reduce((a,x)=>a+x.a,0),goals=items.filter(x=>x.k==='goals').reduce((a,x)=>a+x.a,0),buffer=+M.buffer||0;
   const monthly=income-items.reduce((a,x)=>a+x.a,0);
   const logged=M.spends.filter(x=>x.date>=sIso&&x.date<eIso);
   const groupSp=[];S.groups.forEach(g=>g.expenses.forEach(e=>{if(e.settle||e.rec||e.date<sIso||e.date>=eIso)return;const sh=shareOf(e,ME);if(sh>.005)groupSp.push({id:e.id,g:g.id,amt:sh,note:e.desc+' (your share)',date:e.date,icon:catOf(e)[1],grp:g.name})}));
-  const inPeriod=[...logged,...groupSp].sort((a,b)=>a.date.localeCompare(b.date)),spent=inPeriod.reduce((a,x)=>a+x.amt,0),owe=0;
+  const inPeriod=[...logged,...groupSp,...goalSp].sort((a,b)=>a.date.localeCompare(b.date)),spent=inPeriod.reduce((a,x)=>a+x.amt,0),owe=0;
   const left=monthly-spent,ti=iso(t);
   return {income,items,fixed,goals,buffer,monthly,spent,owe,left,perDay:left/daysLeft,daysLeft,daysTotal,start,end,inPeriod,spentToday:inPeriod.filter(x=>x.date===ti).reduce((a,x)=>a+x.amt,0)}}
 
@@ -434,10 +439,10 @@ spend(){
   <div class="bal"><span>💸 Spent so far</span><span class="neg">−${money(c.spent)}</span></div>
   ${c.owe>.005?`<div class="bal"><span>🧾 You owe in Split</span><span class="neg">−${money(c.owe)}</span></div>`:''}
   <div class="bal" style="font-weight:800"><span>= Left this month</span><span class="${c.left<0?'neg':'pos'}">${money(c.left)}</span></div></div>
-  <p class="muted" style="margin-top:8px">Yearly subs are spread over 12 months. Shared bills count your share only. Your share of one-off group spending (meals, shops) counts as spent automatically.</p>`;
+  <p class="muted" style="margin-top:8px">Yearly subs are spread over 12 months. Shared bills count your share only. Your share of one-off group spending (meals, shops) and money you put into goals count as spent automatically.</p>`;
   const sp=[...c.inPeriod].reverse();
   const xbtn=`<button class="btn ghost" data-act="xlsx" style="margin-top:22px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>`;
-  if(sp.length)h+=`<h2>Spent this month <small>tap to remove or open</small></h2><div class="list">${sp.map(x=>x.g?`<button class="item" data-act="opengroupfrom" data-id="${x.g}"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · ${esc(x.grp)} ›</div></div><div class="amt">${money(x.amt)}</div></button>`:`<button class="item" data-act="delspend" data-id="${x.id}"><div class="emo">💸</div><div class="grow"><div class="t">${esc(x.note||'Spent')}</div><div class="d">${nice(x.date)}</div></div><div class="amt">${money(x.amt)}</div></button>`).join('')}</div>`;
+  if(sp.length)h+=`<h2>Spent this month <small>tap to remove or open</small></h2><div class="list">${sp.map(x=>x.goal?`<button class="item" data-act="tab" data-v="goals"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · Goals ›</div></div><div class="amt">${x.amt<0?'−':''}${money(Math.abs(x.amt))}</div></button>`:x.g?`<button class="item" data-act="opengroupfrom" data-id="${x.g}"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · ${esc(x.grp)} ›</div></div><div class="amt">${money(x.amt)}</div></button>`:`<button class="item" data-act="delspend" data-id="${x.id}"><div class="emo">💸</div><div class="grow"><div class="t">${esc(x.note||'Spent')}</div><div class="d">${nice(x.date)}</div></div><div class="amt">${money(x.amt)}</div></button>`).join('')}</div>`;
   h+=xbtn;
   return h;
 },
@@ -682,6 +687,7 @@ function exportBook(){const M=S.money||{},c=safeCalc(),sheets=[],mon=n=>({money:
   const sp=[['Date','What','Amount','Where from']];
   const all=[...(M.spends||[]).map(x=>({date:x.date,note:x.note||'Spent',amt:x.amt,src:x.pre?'Before tracking':'Logged'}))];
   S.groups.forEach(g=>g.expenses.forEach(e=>{if(e.settle||e.rec)return;const sh=shareOf(e,ME);if(sh>.005)all.push({date:e.date,note:e.desc+' (your share)',amt:sh,src:'Group: '+g.name})}));
+  S.goals.forEach(g=>(g.log||[]).forEach(x=>all.push({date:x.date,note:g.name+(x.amt>=0?' (saved)':' (taken out)'),amt:x.amt,src:'Goal'})));
   all.sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>sp.push([{date:x.date},x.note,mon(x.amt),x.src]));
   sheets.push({name:'Spending',rows:sp,widths:[12,36,12,26]});
   // Subscriptions
@@ -805,7 +811,7 @@ document.addEventListener('submit',e=>{
     const id=f.dataset.id;if(id)Object.assign(S.subs.find(s=>s.id===id),o);else S.subs.push({id:uid(),...o});rollSubs();done(id?'Saved':'Added '+o.name);return}
   if(k==='goal'){const o={name:d.name.trim(),emoji:d.emoji||'✨',target:r2(d.target),saved:r2(d.saved),deadline:d.deadline||''};
     const id=f.dataset.id;if(id)Object.assign(S.goals.find(g=>g.id===id),o);else S.goals.push({id:uid(),...o});done(id?'Saved':'Goal created 🎯');return}
-  if(k==='money'){const g=S.goals.find(g=>g.id===f.dataset.id);const amt=r2(d.amt);const dir=e.submitter&&e.submitter.value==='out'?-1:1;const before=g.saved;g.saved=r2(Math.max(0,g.saved+dir*amt));
+  if(k==='money'){const g=S.goals.find(g=>g.id===f.dataset.id);const amt=r2(d.amt);const dir=e.submitter&&e.submitter.value==='out'?-1:1;const before=g.saved;g.saved=r2(Math.max(0,g.saved+dir*amt));{const ch=r2(g.saved-before);if(Math.abs(ch)>.005){g.log=g.log||[];g.log.push({id:uid(),date:iso(today()),amt:ch})}}
     done(dir>0?(before<g.target&&g.saved>=g.target?'🎉 GOAL SMASHED!':'+'+money(amt)+' saved'):'Taken out');return}
   if(k==='group'){const people=[ME,...[...new Set(d.people.split(',').map(s=>s.trim()).filter(s=>s&&s.toLowerCase()!=='you'&&s.toLowerCase()!=='me'))].slice(0,19)];
     if(people.length<2){toast('Add at least one other person');return}const g={id:uid(),name:d.name.trim(),emoji:d.emoji||'🏠',people,expenses:[]};S.groups.push(g);openGroup=g.id;tab='split';done('Group created');return}

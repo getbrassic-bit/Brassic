@@ -216,7 +216,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.13.2'
+  VERSION:'1.13.3'
 };
 /* ============================================================ */
 
@@ -609,9 +609,9 @@ subs(){
   const heroData=side==='bills'?{lbl:'Your bills cost',m:bm,n:bills.length,w:bills.length===1?'bill':'bills',bg:'var(--coral)',ink:'#fff'}:side==='subs'?{lbl:'Your subscriptions cost',m:sm,n:subs.length,w:subs.length===1?'sub':'subs',bg:'var(--vio)',ink:'#fff'}:{lbl:'Going out every month',m:bm+sm,n:S.subs.length,w:'payments',bg:'var(--acc)',ink:'var(--ink)'};
   const big=money0(heroData.m),fs=big.length>8?'48px':big.length>7?'54px':'';
   const we=weeklyEquiv(sm*12),extra=side==='subs'&&subs.length&&we!=='per year'?` · ${esc(we.replace(/^or about /,'about '))} a year 👀`:'';
-  let h=`<div class="titlerow"><h1>Bills & subs</h1>${S.subs.length?`<button class="iconbtn" data-act="scan" aria-label="Find bills and subs from a bank statement" title="Find from a bank statement">🔍</button>`:''}</div><p class="sub">${sub}</p>`;
-  if(S.subs.length)h+=`<div class="hero" style="background:${heroData.bg};color:${heroData.ink}"><div class="lbl">${heroData.lbl}</div><div class="big"${fs?` style="font-size:${fs}"`:''}>${big}</div><div class="lbl">a month${extra}</div><div class="row"><span class="chip">${money0(heroData.m*12)} a year</span><span class="chip">${heroData.n} ${heroData.w}</span></div></div>`;
-  h+=`<div class="seg" style="margin-top:14px" role="tablist"><button role="tab" data-act="billtab" data-v="bills" class="${side==='bills'?'on':''}">Bills${bills.length?' '+bills.length:''}</button><button role="tab" data-act="billtab" data-v="subs" class="${side==='subs'?'on':''}">Subs${subs.length?' '+subs.length:''}</button><button role="tab" data-act="billtab" data-v="cal" class="${side==='cal'?'on':''}">🗓️ Calendar</button></div>
+  let h=`<div class="titlerow"><h1>Bills & subs</h1>${S.subs.length?`<button class="iconbtn" data-act="scan" aria-label="Find bills and subs from a bank statement" title="Find from a bank statement">🔍</button>`:''}</div>${side==='cal'?'':`<p class="sub">${sub}</p>`}`;
+  if(S.subs.length&&side!=='cal')h+=`<div class="hero" style="background:${heroData.bg};color:${heroData.ink}"><div class="lbl">${heroData.lbl}</div><div class="big"${fs?` style="font-size:${fs}"`:''}>${big}</div><div class="lbl">a month${extra}</div><div class="row"><span class="chip">${money0(heroData.m*12)} a year</span><span class="chip">${heroData.n} ${heroData.w}</span></div></div>`;
+  h+=`<div class="seg" style="margin-top:${side==='cal'?12:14}px" role="tablist"><button role="tab" data-act="billtab" data-v="bills" class="${side==='bills'?'on':''}">Bills${bills.length?' '+bills.length:''}</button><button role="tab" data-act="billtab" data-v="subs" class="${side==='subs'?'on':''}">Subs${subs.length?' '+subs.length:''}</button><button role="tab" data-act="billtab" data-v="cal" class="${side==='cal'?'on':''}">🗓️ Calendar</button></div>
   <div id="swipe">`;
   if(side==='cal'){h+=calView()+`</div>`;return h}
   if(!S.subs.length)h+=`<button class="banner scanbtn" data-act="scan" style="width:100%;text-align:left"><span style="font-size:24px">🔍</span><span class="grow"><b>Find them for you</b><br><span class="muted">Pick a bank statement file and Brassic spots your bills and subs. Nothing is uploaded.</span></span><span class="pos" style="font-size:22px">›</span></button>`;

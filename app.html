@@ -204,9 +204,9 @@ a{color:var(--acc)}
 .hero .big,.stat b,.mgrid b,.gstat b{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){nav.tabs .tabind,.seg .segpill{transition:none!important}}
 @media (prefers-reduced-motion: no-preference){
- .view.enter{animation:vin .34s cubic-bezier(.2,.8,.2,1) both}.view.enter.sub{animation:none}.view.enter.sw.dr,.view.enter.sub.sw.dr #swipe{--dx:46vw;--ry:-4deg;--sc:.95}.view.enter.sw.dl,.view.enter.sub.sw.dl #swipe{--dx:-46vw;--ry:4deg;--sc:.95}.view.enter.sw{animation-duration:.42s}
- #app{perspective:1200px}.view,#swipe{transform-origin:50% 40%;will-change:auto}.view.enter.sub #swipe{animation:vin .32s cubic-bezier(.2,.8,.2,1) both}.view.enter.sub.dr #swipe{--dx:28px}.view.enter.sub.dl #swipe{--dx:-28px}
- .view.enter.sub > .rise{animation:none}.view.enter.dr{--dx:22px}.view.enter.dl{--dx:-22px}
+ .view.enter{animation:vin .34s cubic-bezier(.2,.8,.2,1) both}.view.enter.insub{animation:none}.view.enter.sw.dr,.view.enter.insub.sw.dr #swipe{--dx:46vw;--ry:-4deg;--sc:.95}.view.enter.sw.dl,.view.enter.insub.sw.dl #swipe{--dx:-46vw;--ry:4deg;--sc:.95}.view.enter.sw{animation-duration:.42s}
+ #app{perspective:1200px}.view,#swipe{transform-origin:50% 40%;will-change:auto}.view.enter.insub #swipe{animation:vin .32s cubic-bezier(.2,.8,.2,1) both}.view.enter.insub.dr #swipe{--dx:28px}.view.enter.insub.dl #swipe{--dx:-28px}
+ .view.enter.insub > .rise{animation:none}.view.enter.dr{--dx:22px}.view.enter.dl{--dx:-22px}
  @keyframes vin{from{opacity:0;transform:translateX(var(--dx,0)) scale(var(--sc,1)) rotateY(var(--ry,0deg))}to{opacity:1;transform:none}}
  .view.enter .rise{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*38ms + 40ms)}
  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
@@ -259,7 +259,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.23.4'
+  VERSION:'1.23.5'
 };
 /* ============================================================ */
 
@@ -739,7 +739,7 @@ function render(){
   const order=['home','subs','spend','split','goals'],sub=tab==='subs'?(S.billTab||'bills'):'',subOrder=['bills','subs','cal'],
     enter=tab!==_lastTab||_lastGroup!==openGroup||_firstPaint||sub!==_lastSub,sw=_swipeIn;_swipeIn='';
     dir=tab===_lastTab&&sub!==_lastSub?(subOrder.indexOf(sub)>=subOrder.indexOf(_lastSub)?'dr':'dl'):(order.indexOf(tab)>=order.indexOf(_lastTab)?'dr':'dl'),onlySub=tab===_lastTab&&sub!==_lastSub;
-  const prevSeg=_segIdx;$('#app').innerHTML=header()+`<div class="view${enter?' enter '+(sw||dir)+(onlySub?' sub':'')+(sw?' sw':''):''}">`+V[tab]()+'</div>';
+  const prevSeg=_segIdx;$('#app').innerHTML=header()+`<div class="view${enter?' enter '+(sw||dir)+(onlySub?' insub':'')+(sw?' sw':''):''}">`+V[tab]()+'</div>';
   _lastTab=tab;_lastSub=sub;_lastGroup=openGroup;_firstPaint=false;if(enter)motionIn();glideNav();glideSeg(onlySub?prevSeg:null);
 }
 /* ---------- motion ---------- */

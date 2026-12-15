@@ -2,6 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window)document.documentElement.classList.add('mo')</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brassic: your money, sorted</title>
 <meta name="claude:search" content="Landing page for Brassic, a free, private phone money app for young adults in the UK. It scans a bank statement on your phone to find bills, subscriptions and pay, shows what is safe to spend until payday, has a bills calendar, Price watch for price rises, bill splitting with housemates and savings goals. Free vs Pro pricing (£3.99 one-off payment, no subscription) and FAQs. Dark charcoal and lime green style.">
@@ -47,6 +48,39 @@ h1,h2,h3{letter-spacing:-.03em;line-height:1.05;margin:0}
 @keyframes biup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 :root{--card2:#1e1e29}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+/* ---------- motion (switched off by Reduce Motion above) ---------- */
+html,body{overflow-x:hidden}@supports (overflow:clip){html,body{overflow-x:clip}}
+.ln{display:block}
+.ticker{overflow:hidden;max-width:100vw;contain:paint;border-block:1px solid var(--line);background:#101017;padding:16px 0;white-space:nowrap}
+.tk{display:inline-flex;gap:22px;align-items:center;animation:tick 38s linear infinite;font-weight:800;font-size:17px;color:var(--text)}
+.tk i{font-style:normal;color:var(--acc)}
+@keyframes tick{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:no-preference){
+ .hero .ln,.hero .lead,.hero .cta,.hero .trust span{animation:up .8s cubic-bezier(.2,.8,.2,1) both}
+ .hero .ln:nth-child(2){animation-delay:.1s}.hero .lead{animation-delay:.22s}.hero .cta{animation-delay:.32s}
+ .hero .trust span:nth-child(1){animation-delay:.42s}.hero .trust span:nth-child(2){animation-delay:.48s}.hero .trust span:nth-child(3){animation-delay:.54s}.hero .trust span:nth-child(4){animation-delay:.6s}
+ @keyframes up{from{opacity:0;transform:translateY(26px)}}
+ .phones{transform:translateY(calc(var(--py,0) * 1px))}
+ .phone.p1{animation:p1in 1.1s .25s cubic-bezier(.2,.9,.25,1) both,f1 6.5s 1.4s ease-in-out infinite}
+ .phone.p2{animation:p2in 1.1s .1s cubic-bezier(.2,.9,.25,1) both,f2 7.5s 1.2s ease-in-out infinite}
+ @keyframes p1in{from{opacity:0;transform:translateY(90px) rotate(-14deg)}to{opacity:1;transform:rotate(-6deg)}}
+ @keyframes p2in{from{opacity:0;transform:translateY(60px) rotate(14deg)}to{opacity:1;transform:rotate(5deg)}}
+ @keyframes f1{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(-5deg) translateY(-14px)}}
+ @keyframes f2{0%,100%{transform:rotate(5deg) translateY(0)}50%{transform:rotate(6deg) translateY(-10px)}}
+ .blob{animation:breathe 7s ease-in-out infinite}
+ @keyframes breathe{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.12);opacity:1}}
+ html.mo .rv{opacity:0;transform:translateY(34px)}
+ html.mo .feat .shot.rv{transform:translateY(40px) rotate(-4deg) scale(.96)}html.mo .feat:nth-child(even) .shot.rv{transform:translateY(40px) rotate(4deg) scale(.96)}
+ html.mo .rv.in{opacity:1!important;transform:none!important;transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0ms)}
+ html.mo .step.in .n{animation:pop .6s calc(var(--d,0ms) + .25s) cubic-bezier(.2,1.6,.4,1) both}
+ @keyframes pop{from{transform:scale(0)}}
+ html.mo .feat .shot.in img{animation:none}
+ .btn{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+ .btn:hover{transform:translateY(-2px)}.btn:active{transform:scale(.97)}
+ .livephone{animation:f1b 7s ease-in-out infinite}
+ @keyframes f1b{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-12px) rotate(1deg)}}
+ .ticker:hover .tk{animation-play-state:paused}
+}
 </style>
 </head>
 <body>
@@ -75,7 +109,7 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
   <nav class="top"><a class="logo" href="./?home"><i>B</i>Brassic</a><a class="btn" href="app.html">Open the app</a></nav>
   <section class="hero">
     <div>
-      <h1>Your money,<br><em>sorted.</em></h1>
+      <h1><span class="ln">Your money,</span><span class="ln"><em>sorted.</em></span></h1>
       <p class="lead">Scan a bank statement and Brassic finds every <b>bill, subscription and payday</b> in seconds. Then it tells you exactly what's <b>safe to spend</b> until payday. All on your phone. Nothing uploaded, ever.</p>
       <div class="cta"><a class="btn" href="app.html">Start free, no sign-up →</a><a class="btn ghost" href="#how">See how it works</a></div>
       <div class="trust"><span>No subscription, ever</span><span>Nothing leaves your phone</span><span>No bank login</span><span>No ads</span></div>
@@ -96,6 +130,7 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
 .band .big{font-size:clamp(56px,10vw,110px);font-weight:900;letter-spacing:-.06em;line-height:1}
 @media(max-width:760px){.band .wrap{grid-template-columns:minmax(0,1fr)}}
 </style>
+<div class="ticker" aria-hidden="true"><div class="tk"><span>No subscription, ever</span><i>✦</i><span>Nothing leaves your phone</span><i>✦</i><span>Finds every bill in seconds</span><i>✦</i><span>Safe to spend until payday</span><i>✦</i><span>Split bills with housemates</span><i>✦</i><span>Catch sneaky price rises</span><i>✦</i><span>No bank login</span><i>✦</i><span>Works on any phone</span><i>✦</i><span>No subscription, ever</span><i>✦</i><span>Nothing leaves your phone</span><i>✦</i><span>Finds every bill in seconds</span><i>✦</i><span>Safe to spend until payday</span><i>✦</i><span>Split bills with housemates</span><i>✦</i><span>Catch sneaky price rises</span><i>✦</i><span>No bank login</span><i>✦</i><span>Works on any phone</span><i>✦</i></div></div>
 <section class="band">
   <div class="wrap">
     <div><div class="big">£886</div><p>That's what six everyday subscriptions add up to in a year, in our example below. Netflix, Spotify, the gym, Game Pass, Prime, iCloud. It adds up quietly.</p></div>
@@ -181,6 +216,31 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
       <p>One group for the whole house: rent, bills, wifi, the big shop, takeaways. Brassic works out the fewest payments to square everyone up, and repeating bills add themselves every month.</p>
       <ul><li>Rent and bills repeat automatically</li><li>Tap a housemate to see exactly what they owe, bill by bill</li><li>Mark single bills as paid, or settle everything at once</li><li>Paying a house bill yourself? Move it from your bills into the group in a tap</li><li>Send anyone their share in one tap. Your mates don't need the app</li></ul></div>
       <div class="shot s2"><img src="shot-person.jpg" alt="Brassic breakdown of what one housemate owes, bill by bill" width="585" height="1266" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.live{padding:20px 0 100px;overflow:hidden}
+.live .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:60px;align-items:center}
+.live h2{font-size:clamp(34px,5vw,56px);font-weight:900;letter-spacing:-.04em;line-height:1.02}
+.live h2 em{font-style:normal;color:var(--acc)}
+.live p{color:var(--mute);font-size:19px;margin:18px 0 0;max-width:460px}
+.live ul{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:12px}
+.live li{display:flex;gap:12px;align-items:center;font-weight:700;font-size:17px}
+.live li b{width:36px;height:36px;border-radius:12px;background:var(--card);display:grid;place-items:center;flex:none}
+.livephone{position:relative;width:min(300px,72vw);margin:0 auto;border-radius:44px;border:8px solid #23232e;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.6),0 0 0 1px #2c2c3a;background:#0d0d12;aspect-ratio:390/844}
+.livephone video{display:block;width:100%;height:100%;object-fit:cover}
+.livewrap{position:relative}.livewrap::before{content:"";position:absolute;inset:-60px;background:radial-gradient(circle at 50% 45%,rgba(198,244,50,.18),transparent 62%);z-index:-1}
+@media(max-width:860px){.live .wrap{grid-template-columns:minmax(0,1fr);gap:40px}.live{padding-bottom:70px}}
+</style>
+<section class="live" id="live">
+  <div class="wrap">
+    <div class="livewrap"><div class="livephone"><video src="demo.mp4" poster="demo-poster.jpg" muted loop playsinline preload="none" aria-label="Brassic app being swiped through: Home, Bills, Subscriptions, Calendar and Safe to spend"></video></div></div>
+    <div>
+      <h2>Swipe through<br>your money. <em>It just flows.</em></h2>
+      <p>Brassic feels like a proper app, not a website. Everything moves with you.</p>
+      <ul><li><b>👆</b>Swipe between screens, or tap</li><li><b>🔢</b>Big numbers roll into place</li><li><b>📲</b>Add it to your home screen in two taps</li><li><b>🎉</b>Confetti when you hit a goal</li></ul>
     </div>
   </div>
 </section>
@@ -283,7 +343,7 @@ details p{color:var(--mute);margin:12px 0 0}
 <section class="faq wrap" id="faq">
   <h2>Questions</h2>
   <details><summary>Do I need to download it from an app store?</summary><p>No. Open Brassic in your phone's browser, then add it to your home screen. On Android, tap the ⋮ menu and choose "Install app" or "Add to Home screen". On iPhone, tap Share, then "Add to Home Screen". It opens full screen and works offline, just like a normal app.</p></details>
-  <details><summary>How does the statement scan work?</summary><p>Download a statement from your bank as a PDF or CSV file (two or three months works best). You can do it when you first open Brassic, or any time from Bills (tap 🔍). Brassic reads it on your phone, finds the payments that repeat and your pay, and shows you a quick summary to add in one tap. Free adds 5 at a time. Pro adds everything in one tap.</p></details>
+  <details><summary>How does the statement scan work?</summary><p>Download a statement from your bank as a PDF or CSV file (two or three months works best). You can do it when you first open Brassic, or any time from Bills (tap <b>Scan statement</b>). Brassic reads it on your phone, finds the payments that repeat and your pay, and shows you a quick summary to add in one tap. Free adds 5 at a time. Pro adds everything in one tap.</p></details>
   <details><summary>Can I split a bill I found in my statement?</summary><p>Yes. In the scan results, change a payment from "Bill" to one of your split groups (or make a new one). You can also move any bill into a group later, or back again. It's one or the other, never both, so it's never counted twice, and only your share counts in Safe to spend.</p></details>
   <details><summary>Is it safe to scan my bank statement?</summary><p>Yes. The file is read by your phone, inside Brassic, and is never sent anywhere. Brassic has no server that receives your data. Once you've ticked what you want, the statement is forgotten, and only those items are saved, on your phone.</p></details>
   <details><summary>Which banks does it work with?</summary><p>Brassic reads PDF and CSV statements and is built for the layouts used by the big UK banks, including Lloyds, NatWest, Barclays, HSBC, Nationwide, Monzo, Starling and Revolut. If your statement doesn't read properly, tap "Show layout to send us". It shows how the file is laid out with every name and number blanked out, so we can add your bank. Scanned or photographed statements can't be read.</p></details>
@@ -312,6 +372,26 @@ footer a{color:var(--mute)}
 <footer><div class="wrap"><span>© 2026 Brassic · Made in the UK 🇬🇧</span><span><a href="privacy.html">Privacy</a> · <a href="mailto:getbrassic@gmail.com">getbrassic@gmail.com</a></span></div></footer>
 
 <div class="bi-wrap" id="bi" role="dialog" aria-modal="true" aria-labelledby="bi-title"><div class="bi-box"><h3 id="bi-title"><span>📲 Get Brassic on your phone</span><button class="bi-x" data-bi="close" aria-label="Close">✕</button></h3><div id="bi-body"></div><a class="bi-btn ghost" href="app.html" data-bi="open">Just open it in my browser →</a></div></div>
+<script>
+(()=>{const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;if(!calm&&'IntersectionObserver' in window)document.documentElement.classList.add('mo');
+ addEventListener('DOMContentLoaded',()=>{
+  // reveal sections as they scroll into view
+  const groups=['.steps h2','.steps .sub','.step','.feat > div:first-child','.feat .shot','.live .livewrap','.live h2','.live p','.live li','.more h2','.thumbs img','.mcard','.private h2','.private .lead2','.pitem','.pricing h2','.pricing .sub','.nosub','.plan','.faq h2','.faq details','.final h2','.final .btn','.band .big','.band h2','.band p'];
+  if(document.documentElement.classList.contains('mo')){
+   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px',threshold:.12});
+   groups.forEach(sel=>document.querySelectorAll(sel).forEach((el,i)=>{el.classList.add('rv');const sib=[...el.parentElement.children].filter(x=>x.matches(sel)).indexOf(el);el.style.setProperty('--d',Math.min(Math.max(sib,0),6)*90+'ms');io.observe(el)}));
+   // the £886 rolls up when it appears
+   const big=document.querySelector('.band .big');if(big){const end=big.textContent,m=end.match(/[\d,]+/),target=m?+m[0].replace(/,/g,''):0;
+    if(target){const o2=new IntersectionObserver(es=>{if(!es[0].isIntersecting)return;o2.disconnect();const t0=performance.now(),pre=end.slice(0,m.index),post=end.slice(m.index+m[0].length);
+     (function f(now){const k=Math.min(1,(now-t0)/1400),e=1-Math.pow(1-k,4);big.textContent=pre+Math.round(target*e).toLocaleString('en-GB')+post;if(k<1)requestAnimationFrame(f);else big.textContent=end})(t0)},{threshold:.6});o2.observe(big)}}
+   // phones drift up a little as you scroll
+   const ph=document.querySelector('.phones');if(ph){let raf=0;addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;ph.style.setProperty('--py',Math.round(Math.min(scrollY,700)*-.12))})},{passive:true})}
+  }
+  // the app video only loads and plays when it's on screen (saves data)
+  const v=document.querySelector('.livephone video');if(v){if(calm){v.setAttribute('controls','');v.preload='metadata'}else if('IntersectionObserver' in window){const o3=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){v.preload='auto';v.play().catch(()=>{})}else v.pause()}),{threshold:.35});o3.observe(v)}}
+ });
+})();
+</script>
 <script>
 {
 /* Brassic install guide: shared by landing page and app */

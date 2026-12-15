@@ -135,7 +135,7 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .mlbl{color:var(--mute);font-weight:700;font-size:13px}.mtot{font-size:38px;font-weight:900;letter-spacing:-1.5px;margin:2px 0 8px}
 .mrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-weight:600}.mrow b{color:var(--acc);font-size:18px;white-space:nowrap}
 .hero .chip{color:inherit}
-.titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px}.titlerow h1{margin:6px 0 2px}
+.titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.scanpill{flex:none;display:inline-flex;align-items:center;gap:6px;background:rgba(198,244,50,.1);color:var(--acc);border:1.5px solid var(--acc);border-radius:99px;padding:9px 14px;font:inherit;font-weight:800;font-size:14px;white-space:nowrap;cursor:pointer}.titlerow h1{margin:6px 0 2px}
 .sumcard{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:16px 18px}
 .sumbig{font-size:32px;font-weight:900;letter-spacing:-1.2px;line-height:1.1;margin-top:2px}.sumbig span{font-size:14px;font-weight:700;color:var(--mute);letter-spacing:0}
 .sumside{display:grid;grid-template-columns:auto auto;gap:2px 6px;align-items:baseline;text-align:right;font-size:13px;color:var(--mute)}.sumside b{color:var(--text);font-size:15px}
@@ -259,7 +259,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.23.3'
+  VERSION:'1.23.4'
 };
 /* ============================================================ */
 
@@ -834,7 +834,7 @@ subs(){
   const heroData=side==='bills'?{lbl:'Your bills cost',m:bm,n:bills.length,w:bills.length===1?'bill':'bills',bg:'var(--coral)',ink:'#fff'}:side==='subs'?{lbl:'Your subscriptions cost',m:sm,n:subs.length,w:subs.length===1?'sub':'subs',bg:'var(--vio)',ink:'#fff'}:{lbl:'Going out every month',m:bm+sm,n:S.subs.length,w:'payments',bg:'var(--acc)',ink:'var(--ink)'};
   const big=money0(heroData.m),fs=big.length>8?'48px':big.length>7?'54px':'';
   const we=weeklyEquiv(sm*12),extra=side==='subs'&&subs.length&&we!=='per year'?` · ${esc(we.replace(/^or about /,'about '))} a year 👀`:'';
-  let h=`<div class="titlerow"><h1>Bills & subs</h1>${S.subs.length?`<button class="iconbtn" data-act="scan" aria-label="Find bills and subs from a bank statement" title="Find from a bank statement">🔍</button>`:''}</div>${side==='cal'?'':`<p class="sub">${sub}</p>`}`;
+  let h=`<div class="titlerow"><h1>Bills & subs</h1>${S.subs.length?`<button class="scanpill" data-act="scan" aria-label="Scan a bank statement to find bills and subs">📄 Scan statement</button>`:''}</div>${side==='cal'?'':`<p class="sub">${sub}</p>`}`;
   if(S.subs.length&&side!=='cal')h+=`<div class="hero" style="background:${heroData.bg};color:${heroData.ink}"><div class="lbl">${heroData.lbl}</div><div class="big"${fs?` style="font-size:${fs}"`:''}>${big}</div><div class="lbl">a month${extra}</div><div class="row"><span class="chip">${money0(heroData.m*12)} a year</span><span class="chip">${heroData.n} ${heroData.w}</span></div></div>`;
   h+=`<div class="seg" style="margin-top:${side==='cal'?12:14}px" role="tablist"><button role="tab" data-act="billtab" data-v="bills" class="${side==='bills'?'on':''}">Bills${bills.length?' '+bills.length:''}</button><button role="tab" data-act="billtab" data-v="subs" class="${side==='subs'?'on':''}">Subs${subs.length?' '+subs.length:''}</button><button role="tab" data-act="billtab" data-v="cal" class="${side==='cal'?'on':''}">🗓️ Calendar</button></div>
   <div id="swipe">`;
@@ -852,7 +852,7 @@ subs(){
     h+=`<h2>Add a subscription</h2><div class="chips">${QUICK.map(([n,e])=>`<button class="qchip" data-act="newsub" data-name="${esc(n)}" data-emoji="${e}">${e} ${esc(n)}</button>`).join('')}<button class="qchip" data-act="newsub">＋ Something else</button></div>`;
   }
   h+=`</div>`;
-  if(S.subs.length)h+=`<div class="btns" style="margin-top:20px"><button class="btn ghost" data-act="ics">📅 Add all to my calendar</button><button class="btn ghost" data-act="scan" style="flex:.55">🔍 Scan</button></div><p class="muted" style="margin-top:10px">Every payment goes into your phone's calendar, with a reminder the day before.</p>`;
+  if(S.subs.length)h+=`<div class="btns" style="margin-top:20px"><button class="btn ghost" data-act="ics">📅 Add all to my calendar</button><button class="btn ghost" data-act="scan" style="flex:.8">📄 Scan statement</button></div><p class="muted" style="margin-top:10px">Every payment goes into your phone's calendar, with a reminder the day before.</p>`;
   return h;
 },
 spend(){
@@ -1243,7 +1243,7 @@ function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:
 
 function settingsSheet(){openSheet(`<h3>Settings</h3><form data-form="settings"><div class="two"><div><label class="f">Name</label><input class="inp" name="name" value="${esc(S.name)}" maxlength="20"></div><div><label class="f">Payday (day of month)</label><input class="inp" name="payday" type="number" min="1" max="31" value="${S.payday}"></div></div><button class="btn" style="margin-top:12px">Save</button></form>
   <label class="f" style="margin-top:22px">Colour theme ${S.pro?'':'(Pro)'}</label><div class="swatches">${ACCENTS.map(c=>`<button data-act="accent" data-v="${c}" style="background:${c}" class="${c===S.accent?'on':''}" aria-label="Theme colour"></button>`).join('')}</div>
-  <label class="f" style="margin-top:22px">Your data</label><div class="btns" style="margin-top:0"><button class="btn sm ghost" data-act="backup" style="flex:1">Backup</button><button class="btn sm ghost" data-act="restore" style="flex:1">Restore</button></div><button class="btn ghost" data-act="xlsx" style="margin-top:8px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>
+  <label class="f" style="margin-top:22px">Your data</label><div class="btns" style="margin-top:0"><button class="btn sm ghost" data-act="backup" style="flex:1">Backup</button><button class="btn sm ghost" data-act="restore" style="flex:1">Restore</button></div><button type="button" class="btn ghost" data-act="scan" style="margin-top:8px">📄 Scan a bank statement</button><button class="btn ghost" data-act="xlsx" style="margin-top:8px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>
   <input type="file" id="restorefile" accept="application/json" hidden>
   <p class="muted" style="margin-top:12px">🔒 Everything you add stays on this device. No account, no bank login, no tracking. Back up now and then, especially before you change phones.</p>
   ${S.pro?'<p class="muted">💎 Pro unlocked. Thank you!</p>':'<button class="btn" data-act="pro" style="margin-top:8px">💎 Get Brassic Pro</button>'}

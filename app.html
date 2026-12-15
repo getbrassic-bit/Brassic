@@ -149,7 +149,8 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .upnudge{margin-top:12px;border:1px dashed #3d3470;border-radius:16px;padding:12px 14px;font-size:14.5px;line-height:1.45;color:var(--mute)}.upnudge b{color:var(--text)}.upnudge .btn{margin-top:10px;padding:11px;font-size:15px;color:var(--vio)}
 .sumline{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.sumline:last-child{border:0}.sumline .se{font-size:24px;width:30px;text-align:center}.sumline>b{white-space:nowrap;font-size:17px}
 .splitnote{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mute);background:var(--card2);border-radius:12px;padding:8px 10px}
-.more{margin-top:14px;background:var(--card);border-radius:18px;padding:12px 14px}.more summary{font-weight:800;cursor:pointer;list-style:none}.more summary::-webkit-details-marker{display:none}
+.more{margin-top:16px}.more summary{display:flex;align-items:center;gap:12px;font-weight:800;cursor:pointer;list-style:none;padding:14px 16px;border:2px dashed var(--acc);border-radius:18px;color:var(--acc);background:rgba(198,244,50,.06)}.more summary::-webkit-details-marker{display:none}.more summary small{display:block;font-weight:500;color:var(--mute);font-size:13px;margin-top:2px}.more summary .mi{font-size:24px;line-height:1}.more summary .chev{font-size:22px;transition:transform .2s}.more[open] summary{border-style:solid}.more[open] summary .chev{transform:rotate(90deg)}
+.gpicks{display:flex;flex-direction:column;gap:10px;margin-top:8px}.gpick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:2px solid var(--acc);border-radius:18px;padding:14px 16px;color:var(--text);font:inherit;cursor:pointer}.gpick .ge{font-size:28px}.gpick b{display:block;font-size:17px}.gpick .muted{display:block;font-size:13.5px}.gpick .gtap{color:var(--acc);font-weight:800;white-space:nowrap}
 .inrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.inrow:last-child{border:0}.inrow input{width:22px;height:22px;accent-color:var(--acc);flex:none}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
 .calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px}
@@ -179,7 +180,8 @@ form:not(:has([name=repeat]:checked)) .repopts{display:none}
 form:has([name=repeat]:checked) .oneoff{display:none}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-250%);background:var(--text);color:var(--ink);padding:12px 18px;border-radius:99px;font-weight:700;font-size:14px;transition:transform .25s;z-index:20;white-space:nowrap}
 #toast.on{transform:translate(-50%,0)}
-#toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px}#toast .undo{background:var(--ink);color:var(--acc);border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
+#toast{width:max-content;max-width:calc(100vw - 28px);white-space:normal;text-align:center;line-height:1.35;box-sizing:border-box}
+#toast.act{pointer-events:auto;text-align:left;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px}#toast .undo{background:var(--ink);color:var(--acc);border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
 .onb{min-height:calc(100dvh - 40px);display:flex;flex-direction:column;justify-content:center}
 .onb .mark{width:76px;height:76px;border-radius:24px;background:var(--acc);color:var(--ink);display:grid;place-items:center;font-size:40px;font-weight:900;margin-bottom:22px;transform:rotate(-6deg)}
 .onb h1{font-size:44px;line-height:1.02;letter-spacing:-2px}
@@ -227,7 +229,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.20.6'
+  VERSION:'1.21.1'
 };
 /* ============================================================ */
 
@@ -723,6 +725,11 @@ function vOnboard(){return `<div class="onb fade">
 <label class="f">What day of the month do you get paid?</label><input class="inp" name="payday" type="number" min="1" max="31" value="25" inputmode="numeric">
 <button class="btn" style="margin-top:20px">Let's go →</button></form></div>`}
 
+// bills you've moved into a split group still show on Bills/Subs, so nothing seems to vanish
+function sharedRows(kind){const out=[];S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(!r.among.includes(ME))return;const isSub=catOf(r)[0]==='subs';if((kind==='sub')!==isSub)return;out.push({g,r,share:shareOf(r,ME)})}));return out}
+function sharedSection(kind){const L=sharedRows(kind);if(!L.length)return '';const tot=L.reduce((a,x)=>a+(x.r.cycle==='weekly'?x.share*52/12:x.share),0);
+  return `<h2>Shared with your groups <small>${money(tot)}/mo is yours</small></h2><div class="list">${L.map(({g,r,share})=>`<button class="item" data-act="openshared" data-g="${g.id}" data-id="${r.id}"><div class="emo">${catOf(r)[1]}</div><div class="grow"><b>${esc(r.desc)}</b><div class="muted">${g.emoji||'🏠'} ${esc(g.name)} · ${r.paidBy===ME?'you pay it':esc(r.paidBy)+' pays it'}</div></div><div style="text-align:right"><b>${money(share)}</b><div class="muted">your share/${r.cycle==='weekly'?'wk':'mo'}</div></div></button>`).join('')}</div>
+  <p class="muted" style="margin-top:8px">Only your share counts in Safe to spend. Tap one to edit it or move it back to your own ${kind==='sub'?'subs':'bills'}.</p>`}
 const V={
 home(){
   const pd=nextPayday(),dleft=Math.round((pd-today())/864e5);
@@ -772,10 +779,12 @@ subs(){
   if(side==='bills'){
     if(bills.length)h+=`<div class="list" style="margin-top:14px">${bills.map(subRow).join('')}</div>`;
     else h+=`<div class="empty" style="margin-top:14px"><div class="e">📅</div><b>Add your bills</b><p>Credit card, car insurance, phone contract, council tax… Add them once and Brassic takes them off your spending money every month.</p></div>`;
+    h+=sharedSection('bill');
     h+=`<h2>Add a bill</h2><div class="chips">${QUICK_BILLS.map(([n,e,c])=>`<button class="qchip" data-act="newsub" data-kind="bill" data-cat="${esc(c)}" data-name="${esc(n)}" data-emoji="${e}">${e} ${esc(n)}</button>`).join('')}<button class="qchip" data-act="newsub" data-kind="bill">＋ Something else</button></div>`;
   }else{
     if(subs.length)h+=`<div class="list" style="margin-top:14px">${subs.map(subRow).join('')}</div>`;
     else h+=`<div class="empty" style="margin-top:14px"><div class="e">🔁</div><b>What's quietly leaving your account?</b><p>Add your subscriptions to see what they cost you each year. Most people are surprised.</p></div>`;
+    h+=sharedSection('sub');
     h+=`<h2>Add a subscription</h2><div class="chips">${QUICK.map(([n,e])=>`<button class="qchip" data-act="newsub" data-name="${esc(n)}" data-emoji="${e}">${e} ${esc(n)}</button>`).join('')}<button class="qchip" data-act="newsub">＋ Something else</button></div>`;
   }
   h+=`</div>`;
@@ -934,6 +943,7 @@ function recSheet(g,r){openSheet(`<h3>Edit repeating bill</h3><form data-form="r
   ${(()=>{const L=recLatest(g,r);return L?`<label class="check"><input type="checkbox" name="applylatest" checked> Also change the ${nice(L.date)} bill</label><p class="muted">Older ones stay the same.</p>`:`<label class="check"><input type="checkbox" name="addnow"> Add this month's now (don't wait until ${nice(r.next)})</label>`})()}
   <button class="btn" style="margin-top:10px">Save changes</button>
   ${r.paidBy!==ME?`<p class="muted" style="margin:14px 0 0">${esc(r.paidBy)} pays this now. Moving it to your bills means it counts as yours in full (${money(r.amount)}).</p>`:`<p class="muted" style="margin:14px 0 0">Moving it to your bills takes it out of the group, so housemates won't owe you for it any more.</p>`}
+  ${S.groups.length>1?`<button type="button" class="btn ghost" data-act="recgroup" data-id="${r.id}" style="margin-top:10px">Move to another group</button>`:''}
   <div class="btns" style="margin-top:10px"><button type="button" class="btn ghost" data-act="recmove" data-id="${r.id}" data-kind="bill">Move to my bills</button><button type="button" class="btn ghost" data-act="recmove" data-id="${r.id}" data-kind="sub">Move to my subs</button></div>
   <button type="button" class="btn danger" data-act="delrec" data-id="${r.id}" style="margin-top:10px">Stop repeating</button></form>`)}
 
@@ -1069,11 +1079,13 @@ function subToGroup(x,g){g.recurring=g.recurring||[];const cat=guessCat(x.name);
   if(x.cycle==='yearly')g.expenses.push({id:uid(),desc:x.name,cat,amount:x.amount,paidBy:ME,among:g.people.slice(),date:x.next});
   else g.recurring.push({id:uid(),desc:x.name,cat,amount:x.amount,paidBy:ME,among:g.people.slice(),cycle:x.cycle==='weekly'?'weekly':'monthly',next:x.next,day:parse(x.next).getDate()});
   S.subs=S.subs.filter(s=>s.id!==x.id)}
-function toSplitSheet(x){const yearly=x.cycle==='yearly';
-  openSheet(`<h3>Split ${esc(x.name)}</h3><p class="sub" style="font-size:15px;line-height:1.5">You pay it and it's split equally with the group. It moves out of your bills, and only <b>your share</b> counts in Safe to spend.${yearly?' As it\'s yearly, it\'s added once, on '+nice(x.next)+'.':''}</p>
-  ${S.groups.length?`<div class="list" style="margin-top:12px">${S.groups.map(g=>`<button class="item" data-act="tosplitgo" data-id="${x.id}" data-g="${g.id}"><div class="emo">${g.emoji||'🏠'}</div><div class="grow"><b>${esc(g.name)}</b><div class="muted">${g.people.length} people · your share ${money(x.amount/g.people.length)}</div></div><span class="pos">›</span></button>`).join('')}</div><h2 style="margin-top:18px">Or a new group</h2>`:''}
-  <form data-form="tosplitnew" data-id="${x.id}"><label class="f">Group name</label><input class="inp" name="name" value="House" maxlength="30" required><label class="f">Who else is in it?</label><input class="inp" name="people" placeholder="e.g. Sam, Jess, Priya" maxlength="200" required><p class="muted" style="margin:6px 0 0">Separate names with commas. You're added automatically.</p>
-  <button class="btn" style="margin-top:14px">Create group and split it</button></form>`)}
+function toSplitSheet(x){const yearly=x.cycle==='yearly',has=S.groups.length;
+  const form=`<form data-form="tosplitnew" data-id="${x.id}" id="newgform" ${has?'hidden':''}>${has?'<h2 style="margin-top:18px">New group</h2>':''}<label class="f">Group name</label><input class="inp" name="name" value="${has?'':'House'}" placeholder="e.g. House, Flat 2" maxlength="30" required><label class="f">Who else is in it?</label><input class="inp" name="people" placeholder="e.g. Sam, Jess, Priya" maxlength="200" required><p class="muted" style="margin:6px 0 0">Separate names with commas. You're added automatically.</p>
+  <button class="btn" style="margin-top:14px">Create group and split it</button></form>`;
+  openSheet(`<h3>Split ${esc(x.name)}</h3><p class="sub" style="font-size:15px;line-height:1.5">You pay it and it's split equally with the group. Only <b>your share</b> counts in Safe to spend.${yearly?' As it\'s yearly, it\'s added once, on '+nice(x.next)+'.':''}</p>
+  ${has?`<p class="f" style="margin-top:16px;font-weight:800">Which group?</p><div class="gpicks">${S.groups.map(g=>`<button class="gpick" data-act="tosplitgo" data-id="${x.id}" data-g="${g.id}"><span class="ge">${g.emoji||'🏠'}</span><span class="grow"><b>${esc(g.name)}</b><span class="muted">${g.people.map(esc).join(', ')}</span><span class="muted">Your share ${money(x.amount/g.people.length)}</span></span><span class="gtap">Add here ›</span></button>`).join('')}</div>
+  <button type="button" class="btn ghost" data-act="shownewg" style="margin-top:14px">＋ Make a new group instead</button>`:''}
+  ${form}`)}
 function splitLimit(newGroup){if(S.pro)return true;if(newGroup&&S.groups.length>=FREE_GROUPS){proSheet('More groups');return false}if(recCount()>=FREE_RECURRING){proSheet('More repeating split bills');return false}return true}
 function scanSheet(msg){scanRes=null;openSheet(`<h3>🔍 Find your bills & subs</h3>
   <p class="sub" style="font-size:15px;line-height:1.5">Brassic reads a bank statement file <b>on this phone</b> and spots payments that repeat. The file is never uploaded or saved. Only the items you choose are kept.</p>
@@ -1125,7 +1137,7 @@ document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList
 const scanRow=f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox" name="pick" value="${f.i}" ${f.tick?'checked':''} aria-label="Add ${esc(f.name)}">
    <div><input class="inp" name="n${f.i}" value="${esc(f.name)}" maxlength="40" aria-label="Name">
    <div class="meta"><span>${f.emoji} ${f.vary?'~':''}${money(f.amount)} a ${f.cycle==='weekly'?'week':f.cycle==='yearly'?'year':'month'} · next ${nice(f.next)}</span>
-   <select class="inp ktype" name="k${f.i}" aria-label="Type"><option value="bill" ${f.kind==='bill'?'selected':''}>Bill</option><option value="sub" ${f.kind==='sub'?'selected':''}>Subscription</option><optgroup label="Split it with">${S.groups.map(g=>`<option value="g:${g.id}">${g.emoji||'🏠'} ${esc(g.name)}</option>`).join('')}<option value="newgroup">➕ A new group…</option></optgroup></select></div>
+   <select class="inp ktype" name="k${f.i}" aria-label="Type"><option value="bill" ${f.kind==='bill'?'selected':''}>Bill</option><option value="sub" ${f.kind==='sub'?'selected':''}>Subscription</option><optgroup label="Split with a group">${S.groups.map(g=>`<option value="g:${g.id}">Split: ${g.emoji||'🏠'} ${esc(g.name)}</option>`).join('')}<option value="newgroup">Split: ➕ a new group…</option></optgroup></select></div>
    <div class="splitnote" hidden>🧾 You pay it, split equally with the group. Only your share counts in Safe to spend, and Brassic tracks what everyone owes you.</div>
    ${f.dup?`<div class="muted" style="margin-top:4px">${f.dup}</div>`:f.conf==='other'?`<div class="muted" style="margin-top:4px">${f.count===1?'Once':f.count+' times'} · ${money(f.total)} in total · last ${nice(f.last)}</div>`:f.conf==='once'?`<div class="muted" style="margin-top:4px">Only seen once in this file. Check it's still active.</div>`:''}</div></div>`;
 function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWatch({...r,found:r.found});r.found=r.found.concat(r.other||[]);r._prep=true}const main=r._main;scanRes=r;let nTick=0;const all=r.found.map((f,i)=>{const dup=dupOf(f);const tick=!dup&&i<main&&(S.pro||nTick<FREE_SCAN_ADD);if(tick)nTick++;return {...f,dup,i,tick}}),rows=all.slice(0,main),more=all.slice(main);
@@ -1140,7 +1152,7 @@ function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWat
   ${!S.pro&&fresh>FREE_SCAN_ADD?`<div class="insight" id="scanlimit" style="margin-bottom:6px">Free adds <b>${FREE_SCAN_ADD}</b> at a time, so we've ticked the first ${FREE_SCAN_ADD}. Scan again for more, add them by hand, or <a href="#" data-act="pro" data-why="Adding everything in one tap">get Pro (£3.99 one-off payment, no subscription) to add all ${fresh} in one tap</a>.</div>`:''}
   <div id="newgrp" class="card" hidden style="margin-top:10px;padding:14px 16px"><b>➕ New split group</b><label class="f">Group name</label><input class="inp" name="ngname" value="House" maxlength="30"><label class="f">Who else is in it?</label><input class="inp" name="ngpeople" placeholder="e.g. Sam, Jess, Priya" maxlength="200"><p class="muted" style="margin:6px 0 0">Separate names with commas. You're added automatically.</p></div>
   <div style="margin-top:8px">${rows.map(scanRow).join('')}</div>
-  ${more.length?`<details class="more"><summary>➕ Something missing? See ${more.length} other payments out</summary><p class="muted" style="margin:8px 0 0">Tick any that are bills, like a credit card. Amounts are the average per month.</p>${more.map(scanRow).join('')}</details>`:''}
+  ${more.length?`<details class="more" id="moreops" ${review==='more'?'open':''}><summary><span class="mi">＋</span><span class="grow">Missed one? Show ${more.length} other payments<small>Credit cards, things that change amount, anything we didn't spot</small></span><span class="chev">›</span></summary><p class="muted" style="margin:10px 0 0">Tick any that are bills. Amounts are the average per month.</p>${more.map(scanRow).join('')}</details>`:''}
   ${all.length||(r.incoming||[]).length?`<button class="btn" style="margin-top:16px">${all.length?'Add selected':'Save'}</button><p class="muted" style="margin-top:10px;text-align:center">${fresh} new · you can edit anything later</p>`:''}
   </form><button class="btn ghost" data-act="scanagain" style="margin-top:10px">Try another file</button>${r.pdf?'<button class="btn ghost" data-act="pdflayout" style="margin-top:10px">Something look wrong? Show layout</button>':''}`;
   // first setup: a calm summary first, with the full list one tap away
@@ -1155,6 +1167,7 @@ function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWat
     <div hidden>${full}</div>
     <button class="btn" type="submit" form="scanform" style="margin-top:18px">Looks good, add them</button>
     <button class="btn ghost" data-act="scanreview" style="margin-top:10px">Let me check them first</button>
+    ${(r.other||[]).length?`<button class="btn ghost" data-act="scanmore" style="margin-top:10px">＋ Missed something? See ${r.other.length} other payments</button>`:''}
     <p class="muted" style="text-align:center;margin-top:10px">You can change anything later.</p>`);payTot();return}
   openSheet(full);payTot()}
 
@@ -1248,6 +1261,7 @@ const A={
   scan:()=>{inSetup=false;scanSheet()},
   scanagain:()=>scanSheet(),
   scanreview:()=>{if(scanRes)scanResults(scanRes,true)},
+  scanmore:()=>{if(!scanRes)return;scanResults(scanRes,'more');setTimeout(()=>{const m=$('#moreops');if(m)m.scrollIntoView({behavior:'smooth',block:'start'})},120)},
   startscan:()=>{inSetup=true;scanSheet()},
   startskip:()=>{closeSheet();afterSetup()},
   pdflayout:()=>{if(!lastPdf)return;const t=SCAN.layout(lastPdf);openSheet(`<h3>📋 Statement layout</h3><p class="sub" style="font-size:15px;line-height:1.5">This shows how your PDF is laid out, with <b>every name and number blanked out</b> (9s and Xs). Copy it and send it to us so we can teach Brassic your bank.</p>
@@ -1256,9 +1270,15 @@ const A={
   copypdferr:async()=>{const t=pdfDetails(window._pdfErr);try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){openSheet(`<h3>Error details</h3><p class="sub">Copy this and send it to us. It contains no statement data.</p><textarea class="inp" readonly style="width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;margin-top:12px">${esc(t)}</textarea>`)}},
   copylayout:async()=>{try{await navigator.clipboard.writeText(SCAN.layout(lastPdf));toast('Copied')}catch(e){const ta=document.querySelector('.sheet textarea');if(ta){ta.select();document.execCommand('copy');toast('Copied')}}},
   billtab:e=>{S.billTab=e.dataset.v;save();render()},
+  shownewg:e=>{const f=$('#newgform');if(f){f.hidden=false;e.hidden=true;f.querySelector('[name=name]').focus()}},
+  openshared:e=>{const g=S.groups.find(g=>g.id===e.dataset.g),r=g&&(g.recurring||[]).find(r=>r.id===e.dataset.id);if(!r)return;openGroup=g.id;recSheet(g,r)},
+  recgroup:e=>{const g=S.groups.find(g=>g.id===openGroup),r=g&&(g.recurring||[]).find(r=>r.id===e.dataset.id);if(!r)return;
+    openSheet(`<h3>Move ${esc(r.desc)}</h3><p class="sub">Pick the group it belongs in. Past bills stay where they are.</p><div class="gpicks" style="margin-top:14px">${S.groups.filter(x=>x.id!==g.id).map(x=>`<button class="gpick" data-act="recgroupgo" data-id="${r.id}" data-g="${x.id}"><span class="ge">${x.emoji||'🏠'}</span><span class="grow"><b>${esc(x.name)}</b><span class="muted">${x.people.map(esc).join(', ')}</span></span><span class="gtap">Move here ›</span></button>`).join('')}</div>`)},
+  recgroupgo:e=>{const g=S.groups.find(g=>g.id===openGroup),r=g&&(g.recurring||[]).find(r=>r.id===e.dataset.id),t=S.groups.find(x=>x.id===e.dataset.g);if(!r||!t)return;
+    undoable(`${r.desc} moved to ${t.name}`,()=>{g.recurring=g.recurring.filter(x=>x.id!==r.id);t.recurring=t.recurring||[];t.recurring.push({...r,among:t.people.slice(),paidBy:t.people.includes(r.paidBy)?r.paidBy:ME});rollRecurring()})},
   tosplit:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);if(x)toSplitSheet(x)},
   tosplitgo:e=>{const x=S.subs.find(s=>s.id===e.dataset.id),g=S.groups.find(g=>g.id===e.dataset.g);if(!x||!g)return;if(x.cycle!=='yearly'&&!splitLimit(false))return;
-    undoable(`${x.name} moved to ${g.name}`,()=>{subToGroup(x,g);rollRecurring()})},
+    undoable(`Moved to ${g.name} ✓`,()=>{subToGroup(x,g);rollRecurring()})},
   recmove:e=>{const g=S.groups.find(g=>g.id===openGroup),r=g&&(g.recurring||[]).find(r=>r.id===e.dataset.id);if(!r)return;const kind=e.dataset.kind==='sub'?'sub':'bill';
     undoable(`${r.desc} moved to your ${kind==='bill'?'bills':'subscriptions'}`,()=>{S.subs.push({id:uid(),name:r.desc,emoji:catOf(r)[1],amount:r.amount,cycle:r.cycle==='weekly'?'weekly':'monthly',next:r.next,cat:kind==='bill'?'Other bill':'Other',kind,cut:false,vary:false});
       g.recurring=g.recurring.filter(x=>x.id!==r.id);rollSubs()})},
@@ -1380,7 +1400,9 @@ document.addEventListener('submit',e=>{
   if(k==='meal')return;
   if(k==='tosplitnew'){const x=S.subs.find(s=>s.id===f.dataset.id);if(!x)return;const people=[ME,...[...new Set((d.people||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^(you|me)$/i.test(s)))].slice(0,19)];
     if(people.length<2){toast('Add who you share it with');return}if(!splitLimit(true))return;
-    undoable(`${x.name} split with ${(d.name||'House').trim()}`,()=>{const g={id:uid(),name:(d.name||'House').trim().slice(0,30)||'House',emoji:'🏠',people,expenses:[]};S.groups.push(g);subToGroup(x,g);rollRecurring()});return}
+    const gname=(d.name||'House').trim().slice(0,30)||'House',same=S.groups.find(g=>g.name.trim().toLowerCase()===gname.toLowerCase());
+    if(same){if(x.cycle!=='yearly'&&!splitLimit(false))return;undoable(`${x.name} added to your ${same.name} group`,()=>{subToGroup(x,same);rollRecurring()});return}
+    undoable(`${x.name} split with ${gname}`,()=>{const g={id:uid(),name:gname,emoji:'🏠',people,expenses:[]};S.groups.push(g);subToGroup(x,g);rollRecurring()});return}
   if(k==='scanadd'){if(!scanRes)return;const fd=new FormData(f),picks=fd.getAll('pick').map(Number);let n=0;
     if(!S.pro&&picks.length>FREE_SCAN_ADD){proSheet('Adding everything in one tap');return}
     let pwN=0;if(S.pro&&scanRes.pw){fd.getAll('pw').forEach(i=>{const x=scanRes.pw.rises[+i];const m=x&&S.subs.find(s=>s.id===x.id);if(m){m.hist=(m.hist||[]).concat({d:iso(today()),from:m.amount,to:x.to});m.amount=x.to;pwN++}});
@@ -1390,9 +1412,11 @@ document.addEventListener('submit',e=>{
     if(splits.length){
       if(!S.pro&&recCount()+splits.length>FREE_RECURRING){proSheet('More repeating split bills');return}
       if(splits.some(i=>d['k'+i]==='newgroup')){const people=[ME,...[...new Set((d.ngpeople||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^(you|me)$/i.test(s)))].slice(0,19)];
+        const gname=(d.ngname||'House').trim().slice(0,30)||'House',same=S.groups.find(g=>g.name.trim().toLowerCase()===gname.toLowerCase());
+        if(same)newG=same;else{
         if(people.length<2){toast('Add who you share it with');const ng=$('#newgrp [name=ngpeople]');if(ng){ng.scrollIntoView({block:'center'});ng.focus()}return}
         if(!S.pro&&S.groups.length>=FREE_GROUPS){proSheet('More groups');return}
-        newG={id:uid(),name:(d.ngname||'House').trim().slice(0,30)||'House',emoji:'🏠',people,expenses:[]};S.groups.push(newG)}}
+        newG={id:uid(),name:gname,emoji:'🏠',people,expenses:[]};S.groups.push(newG)}}}
     picks.forEach(i=>{const x=scanRes.found[i];if(!x)return;
       if(isSplit(i)){const v=d['k'+i],g=v==='newgroup'?newG:S.groups.find(g=>'g:'+g.id===v);if(!g)return;const desc=(d['n'+i]||x.name).trim().slice(0,40)||x.name;g.recurring=g.recurring||[];
         // yearly payments can't repeat monthly, so they go in once, on the date they're next due

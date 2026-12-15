@@ -216,7 +216,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.13.3'
+  VERSION:'1.14.0'
 };
 /* ============================================================ */
 
@@ -333,6 +333,9 @@ const SCAN=(()=>{
       inn:find(/credit amount/,/^credit$/,/paid in/,/money in/,/^in$/,/deposit/)}}
   // rows -> [{date, desc, amt}] amt<0 = money out
   function toTx(rows){if(!rows.length)return {tx:[],err:'empty'};
+    // repair amounts like 1,650.00 that were split by an unquoted thousands comma
+    const width=(()=>{const n={};rows.forEach(r=>n[r.length]=(n[r.length]||0)+1);return +Object.entries(n).sort((a,b)=>b[1]-a[1])[0][0]})();
+    rows=rows.map(r=>{if(r.length<=width)return r;r=[...r];for(let i=0;i<r.length-1&&r.length>width;i++){if(/^-?£?\d{1,3}$/.test(r[i].trim())&&/^\d{3}(\.\d{1,2})?$/.test(r[i+1].trim())){r.splice(i,2,r[i].trim()+r[i+1].trim());i--}}return r});
     let hi=rows.findIndex(r=>{const l=r.map(x=>x.toLowerCase());return l.some(x=>/date/.test(x))&&l.some(x=>/amount|debit|credit|paid|money|value|out|in$/.test(x))});
     let c,start;
     if(hi>=0){c=findCols(rows[hi]);start=hi+1;if(c.desc===c.desc2)c.desc2=-1}
@@ -411,10 +414,26 @@ const SCAN=(()=>{
       found.push({id:g.key,name,kind,emoji:g.known?g.known[3]:(kind==='bill'?'🧾':'🔁'),cat:g.known?g.known[4]:(kind==='bill'?'Other bill':'Other'),amount,cycle,last:last.date,next:nextFrom(last.date,cycle,todayIso),count:it.length,vary,conf,raw:last.desc})});
     found.sort((a,b)=>(a.conf?1:0)-(b.conf?1:0)||b.amount-a.amount);
     // regular money in (pay)
-    const ins=tx.filter(t=>t.amt>=150),ig={};ins.forEach(t=>{const k=clean(t.desc)||'pay';(ig[k]=ig[k]||[]).push(t)});
-    const pay=Object.entries(ig).map(([k,it])=>{it.sort((a,b)=>a.date.localeCompare(b.date));const gaps=[];for(let i=1;i<it.length;i++)gaps.push(dDiff(it[i-1].date,it[i].date));
-      return {name:'Pay',from:titleCase(k).slice(0,24),amount:Math.round(med(it.map(t=>t.amt))*100)/100,day:+med(it.map(t=>+t.date.slice(8,10))),count:it.length,mg:med(gaps)}})
-      .filter(p=>p.count>=2&&p.mg>=25&&p.mg<=35).sort((a,b)=>b.amount-a.amount)[0]||null;
+    const MON=/\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?|week|wk|month|mth|period|pd)\b/g;
+    const PAYW=/\b(salary|sal|wages?|pay|payroll|bgc|bacs|giro|hmrc|dwp|universal credit|student finance|slc|pension|benefit)\b/;
+    const NOTIN=/refund|reversal|cashback|interest|from savings|savings|isa|transfer from|tfr|own account|mobile transfer|loan|klarna|paypal|vinted|ebay|cash dep|deposit/;
+    const ins=tx.filter(t=>t.amt>=100&&!NOTIN.test(t.desc.toLowerCase()));
+    const payKey=t=>{const k=clean(t.desc.toLowerCase().replace(MON,' ').replace(/\b(salary|sal|wages?|pay|payroll)\b/g,' '));return k||'pay'};
+    const cyc=mg=>mg>=6&&mg<=8?['weekly',52/12]:mg>=13&&mg<=16?['fortnightly',26/12]:mg>=25&&mg<=35?['monthly',1]:null;
+    const mkPay=(it,from,how)=>{it.sort((a,b)=>a.date.localeCompare(b.date));const gaps=[];for(let i=1;i<it.length;i++)gaps.push(dDiff(it[i-1].date,it[i].date));
+      const c=it.length>=2?cyc(med(gaps)):['monthly',1];if(!c)return null;const each=med(it.map(t=>t.amt)),last=it[it.length-1];
+      return {name:'Pay',from:titleCase(from).slice(0,24),each:Math.round(each*100)/100,amount:Math.round(each*c[1]*100)/100,cycle:c[0],day:c[0]==='monthly'?+med(it.map(t=>+t.date.slice(8,10))):+last.date.slice(8,10),count:it.length,how,paylike:it.some(t=>PAYW.test((t.type+' '+t.desc).toLowerCase()))}};
+    const rank=p=>(p.paylike?1e6:0)+p.amount*Math.min(p.count,4);
+    // 1) same name, regular gaps
+    const ig={};ins.forEach(t=>{const k=payKey(t);(ig[k]=ig[k]||[]).push(t)});
+    let cands=Object.entries(ig).filter(([k,it])=>it.length>=2).map(([k,it])=>mkPay([...it],k,'name')).filter(Boolean);
+    // 2) similar amounts on a regular rhythm, even if the name changes
+    if(!cands.length){const big=[...ins].filter(t=>t.amt>=300).sort((a,b)=>a.amt-b.amt);
+      for(const t of big){const cl=big.filter(u=>Math.abs(u.amt-t.amt)<=t.amt*.2);if(cl.length>=2){const p=mkPay([...cl],payKey(cl[0]),'amount');if(p)cands.push(p)}}}
+    // 3) one payday only (short statement): biggest pay-like credit
+    if(!cands.length){const one=ins.filter(t=>t.amt>=300).sort((a,b)=>(PAYW.test((b.type+' '+b.desc).toLowerCase())-PAYW.test((a.type+' '+a.desc).toLowerCase()))||b.amt-a.amt)[0];
+      if(one)cands.push(mkPay([one],payKey(one),'single'))}
+    const pay=cands.filter(Boolean).sort((a,b)=>rank(b)-rank(a))[0]||null;
     const from=tx.length?tx.reduce((a,t)=>t.date<a?t.date:a,tx[0].date):null,to=tx.length?tx.reduce((a,t)=>t.date>a?t.date:a,tx[0].date):null;
     return {found,pay,from,to,count:tx.length}}
   function scan(text,todayIso){const rows=parseCSV(text);const r=toTx(rows);if(r.err)return {err:r.err};return detect(r.tx,todayIso)}
@@ -860,13 +879,21 @@ function dupOf(f){const n=f.name.toLowerCase();
   if(sub)return 'Already in Brassic';
   for(const g of S.groups)for(const r of (g.recurring||[])){if(Math.abs(r.amount-f.amount)<.5||Math.abs(shareOf(r,ME)-f.amount)<.5)return 'Already in Split ('+esc(g.name)+')'}
   return ''}
+function payLine(p){
+  const inc=S.money&&S.money.incomes&&S.money.incomes[0];const box='class="check" style="background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:14px"';
+  if(!p)return `<div ${box}><span>💰 We couldn't spot your pay in this file. If you can, export <b>3 months</b> so Brassic can see more than one payday.</span></div>`;
+  const what=p.cycle==='weekly'?`<b>${money(p.each)}</b> a week (about <b>${money(p.amount)}</b> a month)`:p.cycle==='fortnightly'?`<b>${money(p.each)}</b> every 2 weeks (about <b>${money(p.amount)}</b> a month)`:`<b>${money(p.amount)}</b> around the <b>${ordinal(p.day)}</b>`;
+  const lead=p.how==='single'?`💰 Looks like you were paid ${what.replace('around the','on the')}. There's only one payday in this file, so double-check it.`:`💰 Looks like you're paid ${what}.`;
+  if(inc&&Math.abs(+inc.amount-p.amount)<=Math.max(20,p.amount*.05)&&Math.abs(+inc.day-p.day)<=3)return `<div ${box}><span>${lead} ✅ That matches what you've set.</span></div>`;
+  if(inc)return `<label ${box}><input type="checkbox" name="setpay"> <span>${lead} You've set ${money(+inc.amount)} on the ${ordinal(inc.day)}. Update Safe to spend to this?</span></label>`;
+  return `<label ${box}><input type="checkbox" name="setpay" checked> <span>${lead} Use this for Safe to spend</span></label>`}
 function scanResults(r){scanRes=r;const rows=r.found.map((f,i)=>({...f,dup:dupOf(f),i}));
   const fresh=rows.filter(x=>!x.dup).length,noPay=!(S.money&&S.money.incomes&&S.money.incomes.length);
   openSheet(`<h3>${rows.length?`Found ${rows.length} regular payment${rows.length>1?'s':''}`:'No regular payments found'}</h3>
   <p class="sub">${r.count} transactions · ${nice(r.from)} to ${nice(r.to)}</p>
   ${rows.length?'':`<p class="muted" style="margin-top:10px">Try a longer period (2–3 months) so Brassic can see payments repeat.</p>`}
   <form data-form="scanadd">
-  ${r.pay&&noPay?`<label class="check" style="background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:14px"><input type="checkbox" name="setpay" checked> <span>💰 Looks like you're paid <b>${money(r.pay.amount)}</b> around the <b>${ordinal(r.pay.day)}</b>. Use this for Safe to spend</span></label>`:''}
+  ${payLine(r.pay)}
   <div style="margin-top:8px">${rows.map(f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox" name="pick" value="${f.i}" ${f.dup?'':'checked'} aria-label="Add ${esc(f.name)}">
    <div><input class="inp" name="n${f.i}" value="${esc(f.name)}" maxlength="40" aria-label="Name">
    <div class="meta"><span>${f.emoji} ${f.vary?'~':''}${money(f.amount)} a ${f.cycle==='weekly'?'week':f.cycle==='yearly'?'year':'month'} · next ${nice(f.next)}</span>

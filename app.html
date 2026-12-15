@@ -225,7 +225,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.19.0'
+  VERSION:'1.20.0'
 };
 /* ============================================================ */
 
@@ -873,7 +873,7 @@ function subSheet(s,preset={}){const n=!s;const kind=s?(s.kind||'sub'):(preset.k
   ${bill?`<label class="check"><input type="checkbox" name="vary" ${s.vary?'checked':''}> The amount changes each month (use a typical amount)</label>
   <div id="cctip" class="insight" style="font-size:13.5px;margin-top:6px" ${s.cat==='Credit card'?'':'hidden'}>💡 <b>Avoid counting twice.</b> If you log card purchases with "I spent…", only put any <b>older balance</b> you're paying off here. If you don't log card purchases, put your usual full monthly payment.</div>`:`<label class="check"><input type="checkbox" name="cut" ${s.cut?'checked':''}> Thinking of cancelling this</label>`}
   <button class="btn" style="margin-top:8px">${n?(bill?'Add bill':'Add subscription'):'Save'}</button>
-  ${n?'':`<button type="button" class="btn ghost" data-act="switchkind" data-id="${s.id}" style="margin-top:10px">Move to ${bill?'subscriptions':'bills'}</button><button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
+  ${n?'':`<button type="button" class="btn ghost" data-act="switchkind" data-id="${s.id}" style="margin-top:10px">Move to ${bill?'subscriptions':'bills'}</button><button type="button" class="btn ghost" data-act="tosplit" data-id="${s.id}" style="margin-top:10px">🧾 Move to a split group</button><button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
 
 function goalSheet(g){const n=!g;if(n&&!S.pro&&S.goals.length>=FREE_GOALS)return proSheet('More goals');g=g||{name:'',emoji:'✈️',target:'',saved:0,deadline:''};
   openSheet(`<h3>${n?'New goal':'Edit goal'}</h3><form data-form="goal" data-id="${g.id||''}">
@@ -931,6 +931,8 @@ function recSheet(g,r){openSheet(`<h3>Edit repeating bill</h3><form data-form="r
   <label class="f">Split between</label>${g.people.map(p=>`<label class="check"><input type="checkbox" name="among" value="${esc(p)}" ${r.among.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}
   ${(()=>{const L=recLatest(g,r);return L?`<label class="check"><input type="checkbox" name="applylatest" checked> Also change the ${nice(L.date)} bill</label><p class="muted">Older ones stay the same.</p>`:`<label class="check"><input type="checkbox" name="addnow"> Add this month's now (don't wait until ${nice(r.next)})</label>`})()}
   <button class="btn" style="margin-top:10px">Save changes</button>
+  ${r.paidBy!==ME?`<p class="muted" style="margin:14px 0 0">${esc(r.paidBy)} pays this now. Moving it to your bills means it counts as yours in full (${money(r.amount)}).</p>`:`<p class="muted" style="margin:14px 0 0">Moving it to your bills takes it out of the group, so housemates won't owe you for it any more.</p>`}
+  <div class="btns" style="margin-top:10px"><button type="button" class="btn ghost" data-act="recmove" data-id="${r.id}" data-kind="bill">Move to my bills</button><button type="button" class="btn ghost" data-act="recmove" data-id="${r.id}" data-kind="sub">Move to my subs</button></div>
   <button type="button" class="btn danger" data-act="delrec" data-id="${r.id}" style="margin-top:10px">Stop repeating</button></form>`)}
 
 /* edit group */
@@ -1046,6 +1048,18 @@ function startSheet(){openSheet(`<div style="font-size:44px;line-height:1">🔍<
   <button class="btn ghost" data-act="startskip" style="margin-top:10px">I'll add things myself</button>
   <p class="muted" style="text-align:center;margin-top:12px">You can scan any time from the Bills tab.</p>`)}
 function afterSetup(){inSetup=false;if(pendingInstall){pendingInstall=false;setTimeout(installSheet,600)}}
+/* ---------- moving between my bills and split groups ---------- */
+// a personal bill becomes a repeating group bill that you pay, split equally. Never both, so nothing is counted twice.
+function subToGroup(x,g){g.recurring=g.recurring||[];const cat=guessCat(x.name);
+  if(x.cycle==='yearly')g.expenses.push({id:uid(),desc:x.name,cat,amount:x.amount,paidBy:ME,among:g.people.slice(),date:x.next});
+  else g.recurring.push({id:uid(),desc:x.name,cat,amount:x.amount,paidBy:ME,among:g.people.slice(),cycle:x.cycle==='weekly'?'weekly':'monthly',next:x.next,day:parse(x.next).getDate()});
+  S.subs=S.subs.filter(s=>s.id!==x.id)}
+function toSplitSheet(x){const yearly=x.cycle==='yearly';
+  openSheet(`<h3>Split ${esc(x.name)}</h3><p class="sub" style="font-size:15px;line-height:1.5">You pay it and it's split equally with the group. It moves out of your bills, and only <b>your share</b> counts in Safe to spend.${yearly?' As it\'s yearly, it\'s added once, on '+nice(x.next)+'.':''}</p>
+  ${S.groups.length?`<div class="list" style="margin-top:12px">${S.groups.map(g=>`<button class="item" data-act="tosplitgo" data-id="${x.id}" data-g="${g.id}"><div class="emo">${g.emoji||'🏠'}</div><div class="grow"><b>${esc(g.name)}</b><div class="muted">${g.people.length} people · your share ${money(x.amount/g.people.length)}</div></div><span class="pos">›</span></button>`).join('')}</div><h2 style="margin-top:18px">Or a new group</h2>`:''}
+  <form data-form="tosplitnew" data-id="${x.id}"><label class="f">Group name</label><input class="inp" name="name" value="House" maxlength="30" required><label class="f">Who else is in it?</label><input class="inp" name="people" placeholder="e.g. Sam, Jess, Priya" maxlength="200" required><p class="muted" style="margin:6px 0 0">Separate names with commas. You're added automatically.</p>
+  <button class="btn" style="margin-top:14px">Create group and split it</button></form>`)}
+function splitLimit(newGroup){if(S.pro)return true;if(newGroup&&S.groups.length>=FREE_GROUPS){proSheet('More groups');return false}if(recCount()>=FREE_RECURRING){proSheet('More repeating split bills');return false}return true}
 function scanSheet(msg){scanRes=null;openSheet(`<h3>🔍 Find your bills & subs</h3>
   <p class="sub" style="font-size:15px;line-height:1.5">Brassic reads a bank statement file <b>on this phone</b> and spots payments that repeat. The file is never uploaded or saved. Only the items you choose are kept.</p>
   ${msg?`<div class="insight" style="margin-top:12px">${msg}</div>`:''}
@@ -1211,6 +1225,12 @@ const A={
     <button class="btn" data-act="copylayout" style="margin-top:12px">Copy layout</button><button class="btn ghost" data-act="scan" style="margin-top:10px">Back</button>`)},
   copylayout:async()=>{try{await navigator.clipboard.writeText(SCAN.layout(lastPdf));toast('Copied')}catch(e){const ta=document.querySelector('.sheet textarea');if(ta){ta.select();document.execCommand('copy');toast('Copied')}}},
   billtab:e=>{S.billTab=e.dataset.v;save();render()},
+  tosplit:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);if(x)toSplitSheet(x)},
+  tosplitgo:e=>{const x=S.subs.find(s=>s.id===e.dataset.id),g=S.groups.find(g=>g.id===e.dataset.g);if(!x||!g)return;if(x.cycle!=='yearly'&&!splitLimit(false))return;
+    undoable(`${x.name} moved to ${g.name}`,()=>{subToGroup(x,g);rollRecurring()})},
+  recmove:e=>{const g=S.groups.find(g=>g.id===openGroup),r=g&&(g.recurring||[]).find(r=>r.id===e.dataset.id);if(!r)return;const kind=e.dataset.kind==='sub'?'sub':'bill';
+    undoable(`${r.desc} moved to your ${kind==='bill'?'bills':'subscriptions'}`,()=>{S.subs.push({id:uid(),name:r.desc,emoji:catOf(r)[1],amount:r.amount,cycle:r.cycle==='weekly'?'weekly':'monthly',next:r.next,cat:kind==='bill'?'Other bill':'Other',kind,cut:false,vary:false});
+      g.recurring=g.recurring.filter(x=>x.id!==r.id);rollSubs()})},
   switchkind:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);x.kind=isBill(x)?'sub':'bill';if(x.kind==='bill')x.cut=false;x.cat=x.kind==='bill'?'Other bill':'Other';S.billTab=x.kind==='bill'?'bills':'subs';done('Moved to '+(x.kind==='bill'?'bills':'subscriptions'))},
   editsub:e=>subSheet(S.subs.find(s=>s.id===e.dataset.id)),
   delsub:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);undoable((x?x.name:'It')+' deleted',()=>{S.subs=S.subs.filter(s=>s.id!==e.dataset.id)})},
@@ -1327,6 +1347,9 @@ document.addEventListener('submit',e=>{
       rollRecurring();done(start<=iso(today())?'Added. It will repeat every '+(d.cycle==='weekly'?'week':'month'):'Set up. First one on '+nice(start));return}
     const dt=d.date||iso(today());g.expenses.push({id:uid(),desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,date:dt});done(dt>iso(today())?'Added for '+nice(dt):'Expense added');return}
   if(k==='meal')return;
+  if(k==='tosplitnew'){const x=S.subs.find(s=>s.id===f.dataset.id);if(!x)return;const people=[ME,...[...new Set((d.people||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^(you|me)$/i.test(s)))].slice(0,19)];
+    if(people.length<2){toast('Add who you share it with');return}if(!splitLimit(true))return;
+    undoable(`${x.name} split with ${(d.name||'House').trim()}`,()=>{const g={id:uid(),name:(d.name||'House').trim().slice(0,30)||'House',emoji:'🏠',people,expenses:[]};S.groups.push(g);subToGroup(x,g);rollRecurring()});return}
   if(k==='scanadd'){if(!scanRes)return;const fd=new FormData(f),picks=fd.getAll('pick').map(Number);let n=0;
     if(!S.pro&&picks.length>FREE_SCAN_ADD){proSheet('Adding everything in one tap');return}
     let pwN=0;if(S.pro&&scanRes.pw){fd.getAll('pw').forEach(i=>{const x=scanRes.pw.rises[+i];const m=x&&S.subs.find(s=>s.id===x.id);if(m){m.hist=(m.hist||[]).concat({d:iso(today()),from:m.amount,to:x.to});m.amount=x.to;pwN++}});

@@ -221,7 +221,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.17.1'
+  VERSION:'1.17.2'
 };
 /* ============================================================ */
 
@@ -1018,7 +1018,7 @@ function priceWatch(r){if(!S.subs.length)return null;const t=iso(today()),ago=n=
   return (rises.length||still.length||gone.length)?{rises,still,gone,fresh,net}:null}
 function pwCard(pw){if(!pw)return '';const n=pw.rises.length+pw.still.length+pw.gone.length;
   if(!S.pro){const bits=[pw.rises.length?`${pw.rises.length} price ${pw.rises.length>1?'changes':'change'}`:'',pw.still.length?`${pw.still.length} you meant to cancel`:'',pw.gone.length?`${pw.gone.length} that stopped`:''].filter(Boolean).join(' · ');
-    return `<div class="pw"><div class="pwh">📈 Price watch</div><p style="margin:6px 0 0">Spotted <b>${n} ${n>1?'changes':'change'}</b> since your bills were added: ${bits}.</p><div class="pwblur"><div>📺 ••••••• went up £•.•• a month</div><div>⚠️ Still paying for •••••</div></div><button type="button" class="btn" data-act="pro" data-why="Price watch" style="margin-top:10px">💎 See what changed with Pro</button></div>`}
+    return `<div class="pw"><div class="pwh">📈 Price watch</div><p style="margin:6px 0 0">Spotted <b>${n} ${n>1?'changes':'change'}</b> since your bills were added: ${bits}.</p><div class="pwblur"><div>📺 ••••••• went up £•.•• a month</div><div>⚠️ Still paying for •••••</div></div><button type="button" class="btn" data-act="pro" data-why="Price watch" style="margin-top:10px">💎 See what changed with Pro · £3.99 once</button></div>`}
   const yr=v=>money(Math.abs(v*12));
   return `<div class="pw"><div class="pwh">📈 Price watch</div>${Math.abs(pw.net)>.005?`<p style="margin:6px 0 2px">Your bills & subs ${pw.net>0?'went <b class="neg">up':'went <b class="pos">down'} ${money(Math.abs(pw.net))} a month</b> (${yr(pw.net)} a year).</p>`:''}
   ${pw.rises.map((x,i)=>`<label class="inrow"><input type="checkbox" name="pw" value="${i}" checked><span class="grow"><b>${x.emoji} ${esc(x.name)}</b> ${x.diff>0?'went up':'went down'}<br><small class="muted">${money(x.from)} → ${money(x.to)} · ${x.diff>0?'+':'−'}${yr(x.diff)} a year · update it</small></span></label>`).join('')}
@@ -1047,7 +1047,7 @@ function scanResults(r){const main=r.found.length;r.pw=priceWatch({...r,found:r.
   ${pwCard(r.pw)}
   ${moneyIn(r)}
   ${rows.length?'<h2 style="margin-top:18px">🔁 Regular payments</h2>':''}
-  ${!S.pro&&fresh>FREE_SCAN_ADD?`<div class="insight" id="scanlimit" style="margin-bottom:6px">Free adds <b>${FREE_SCAN_ADD}</b> at a time, so we've ticked the first ${FREE_SCAN_ADD}. Scan again for more, add them by hand, or <a href="#" data-act="pro" data-why="Adding everything in one tap">get Pro to add all ${fresh} in one tap</a>.</div>`:''}
+  ${!S.pro&&fresh>FREE_SCAN_ADD?`<div class="insight" id="scanlimit" style="margin-bottom:6px">Free adds <b>${FREE_SCAN_ADD}</b> at a time, so we've ticked the first ${FREE_SCAN_ADD}. Scan again for more, add them by hand, or <a href="#" data-act="pro" data-why="Adding everything in one tap">get Pro (£3.99 once, no subscription) to add all ${fresh} in one tap</a>.</div>`:''}
   <div style="margin-top:8px">${rows.map(scanRow).join('')}</div>
   ${more.length?`<details class="more"><summary>➕ Something missing? See ${more.length} other payments out</summary><p class="muted" style="margin:8px 0 0">Tick any that are bills, like a credit card. Amounts are the average per month.</p>${more.map(scanRow).join('')}</details>`:''}
   ${all.length||(r.incoming||[]).length?`<button class="btn" style="margin-top:16px">${all.length?'Add selected':'Save'}</button><p class="muted" style="margin-top:10px;text-align:center">${fresh} new · you can edit anything later</p>`:''}

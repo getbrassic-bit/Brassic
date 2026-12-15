@@ -227,7 +227,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.20.4'
+  VERSION:'1.20.5'
 };
 /* ============================================================ */
 
@@ -1036,12 +1036,19 @@ function mealText(){const v=mealVals();if(!v||!v.total)return '';return `🍽️
 function installSheet(){openSheet(`<h3>📲 Add Brassic to your home screen</h3>${BI.html(!!deferredInstall,(CONFIG.SITE_URL||location.href.replace(/app\.html.*$/,''))+'app.html')}<button class="bi-btn ghost" data-act="closesheet">Maybe later</button>`)}
 /* statement scan screens: the file is read in memory only and never saved or sent */
 let scanRes=null;
-let PDFJS=null,lastPdf=null;
-async function readPdf(f){
-  if(!PDFJS){try{PDFJS=await import(new URL('pdf/pdf.min.mjs',location.href).href);PDFJS.GlobalWorkerOptions.workerSrc=new URL('pdf/pdf.worker.min.mjs',location.href).href}catch(e){PDFJS=null;throw {loadFail:true}}}
-  const task=PDFJS.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,verbosity:0}),doc=await task.promise;const P=[];
-  try{for(let i=1;i<=Math.min(doc.numPages,40);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();P.push(tc.items.filter(t=>'str' in t).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:Math.hypot(t.transform[2],t.transform[3])})))}}finally{try{task.destroy()}catch(e){}}
+let PDFJS=null,lastPdf=null,pdfStage='',pdfErr='';
+async function readPdf(f,safe){
+  pdfStage='loading the PDF reader';
+  if(!PDFJS){try{PDFJS=await import(new URL('pdf/pdf.min.mjs',location.href).href);PDFJS.GlobalWorkerOptions.workerSrc=new URL('pdf/pdf.worker.min.mjs',location.href).href}catch(e){PDFJS=null;const x=new Error(e&&e.message||String(e));x.loadFail=true;throw x}}
+  pdfStage='reading the file';const buf=new Uint8Array(await f.arrayBuffer());
+  pdfStage='opening the PDF';
+  const opts={data:buf,isEvalSupported:false,verbosity:0};if(safe)Object.assign(opts,{disableFontFace:true,useSystemFonts:false,disableRange:true,disableStream:true,disableAutoFetch:true,stopAtErrors:false});
+  const task=PDFJS.getDocument(opts),doc=await task.promise;const P=[];
+  try{for(let i=1;i<=Math.min(doc.numPages,40);i++){pdfStage='reading page '+i+' of '+doc.numPages;const pg=await doc.getPage(i);const tc=await pg.getTextContent();P.push(tc.items.filter(t=>'str' in t).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:Math.hypot(t.transform[2],t.transform[3])})))}}finally{try{task.destroy()}catch(e){}}
   return P}
+// try normally, then once more with safer settings for fussy phones and PDFs
+async function readPdfAny(f){try{return await readPdf(f,false)}catch(e){if(e&&(e.name==='PasswordException'||e.loadFail))throw e;pdfErr=(e&&(e.name||'Error'))+': '+(e&&e.message||e);return await readPdf(f,true)}}
+function pdfDetails(err){return ['Brassic '+CONFIG.VERSION+' · pdf.js '+(PDFJS&&PDFJS.version||'?'),'Step: '+pdfStage,'Error: '+(err&&(err.name||'Error'))+': '+String(err&&err.message||err).slice(0,300),pdfErr?'First try: '+pdfErr.slice(0,200):'','Pages read: '+(lastPdf?lastPdf.length:0),'Device: '+navigator.userAgent].filter(Boolean).join('\n')}
 let pendingInstall=false,inSetup=false;
 // after first setup: offer the statement scan, then the home-screen tip
 function startSheet(){openSheet(`<div style="font-size:44px;line-height:1">🔍</div><h3 style="margin-top:10px">Want to skip the typing?</h3>
@@ -1240,6 +1247,7 @@ const A={
   pdflayout:()=>{if(!lastPdf)return;const t=SCAN.layout(lastPdf);openSheet(`<h3>📋 Statement layout</h3><p class="sub" style="font-size:15px;line-height:1.5">This shows how your PDF is laid out, with <b>every name and number blanked out</b> (9s and Xs). Copy it and send it to us so we can teach Brassic your bank.</p>
     <textarea class="inp" readonly style="width:100%;height:280px;font:11px/1.4 ui-monospace,monospace;margin-top:12px;white-space:pre;overflow:auto">${esc(t)}</textarea>
     <button class="btn" data-act="copylayout" style="margin-top:12px">Copy layout</button><button class="btn ghost" data-act="scan" style="margin-top:10px">Back</button>`)},
+  copypdferr:async()=>{const t=pdfDetails(window._pdfErr);try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){openSheet(`<h3>Error details</h3><p class="sub">Copy this and send it to us. It contains no statement data.</p><textarea class="inp" readonly style="width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;margin-top:12px">${esc(t)}</textarea>`)}},
   copylayout:async()=>{try{await navigator.clipboard.writeText(SCAN.layout(lastPdf));toast('Copied')}catch(e){const ta=document.querySelector('.sheet textarea');if(ta){ta.select();document.execCommand('copy');toast('Copied')}}},
   billtab:e=>{S.billTab=e.dataset.v;save();render()},
   tosplit:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);if(x)toSplitSheet(x)},
@@ -1337,10 +1345,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 document.addEventListener('change',e=>{if(e.target.id!=='scanfile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
   if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){if(f.size>30e6){scanSheet('That PDF is too big. Try a statement covering 2–3 months.');return}
     openSheet(`<h3>📄 Reading your statement…</h3><p class="sub" style="font-size:15px">This happens on your phone. Nothing is uploaded.</p><div class="loadbar"><span></span></div>`);
-    readPdf(f).then(pages=>{lastPdf=pages;const r=SCAN.fromPages(pages,iso(today()));
+    lastPdf=null;pdfErr='';readPdfAny(f).then(pages=>{lastPdf=pages;pdfStage='finding transactions';const r=SCAN.fromPages(pages,iso(today()));
       if(r.err){scanSheet(r.err==='notext'?'That PDF is a <b>picture</b> (a scan or photo), so there\'s no text to read. Download the statement from your bank\'s app or website instead, or use a <b>CSV</b>.':'Brassic couldn\'t find a list of transactions in that PDF. Try a <b>CSV</b> export if your bank has one, as it works with almost every bank.<br><button class="btn ghost" data-act="pdflayout" style="margin-top:10px">📋 Show layout to send us</button>');return}
       r.pdf=true;scanResults(r)})
-    .catch(err=>scanSheet(err&&err.name==='PasswordException'?'That PDF has a <b>password</b> on it. Download it again without one, or use a <b>CSV</b>.':err&&err.loadFail?'Couldn\'t load the PDF reader. Check you\'re online and try again.':'Sorry, that PDF couldn\'t be read. A <b>CSV</b> export usually works.'));return}
+    .catch(err=>{window._pdfErr=err;scanSheet(err&&err.name==='PasswordException'?'That PDF has a <b>password</b> on it. Download it again without one, or use a <b>CSV</b>.':err&&err.loadFail?'Couldn\'t load the PDF reader. Check you\'re online and try again.':`Sorry, that PDF couldn't be read (it stopped while ${esc(pdfStage)}). A <b>CSV</b> export usually works.<br><small class="muted" style="display:block;margin-top:8px;word-break:break-word">${esc((err&&(err.name||'Error'))+': '+String(err&&err.message||err).slice(0,160))}</small><button class="btn ghost" data-act="copypdferr" style="margin-top:10px">📋 Copy details to send us</button>${lastPdf?'<button class="btn ghost" data-act="pdflayout" style="margin-top:10px">📋 Show layout to send us</button>':''}`)});return}
   if(f.size>8e6){scanSheet('That file is too big. Try downloading 2–3 months instead.');return}
   f.text().then(t=>{const r=SCAN.scan(t,iso(today()));if(r.err){scanSheet(r.err==='layout'?'Brassic couldn\'t find dates and amounts in that file. Make sure it\'s the CSV transactions export from your bank.':'That file didn\'t have any transactions in it.');return}scanResults(r)}).catch(()=>scanSheet('Sorry, that file couldn\'t be read.'))});
 document.addEventListener('change',e=>{if(e.target.id!=='restorefile')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.subs))throw 0;S=Object.assign(def(),d);rollSubs();done('Restored ✓')}).catch(()=>toast('That file is not a Brassic backup'))});

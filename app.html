@@ -143,6 +143,7 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .scanrow .meta{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
 .scanrow select.inp{width:auto;padding:6px 10px;font-size:13px}
 .scanrow.dupe{opacity:.55}
+.loadbar{height:6px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:18px}.loadbar span{display:block;height:100%;width:40%;background:var(--acc);border-radius:9px;animation:lb 1.1s ease-in-out infinite alternate}@keyframes lb{from{margin-left:0}to{margin-left:60%}}
 .more{margin-top:14px;background:var(--card);border-radius:18px;padding:12px 14px}.more summary{font-weight:800;cursor:pointer;list-style:none}.more summary::-webkit-details-marker{display:none}
 .inrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.inrow:last-child{border:0}.inrow input{width:22px;height:22px;accent-color:var(--acc);flex:none}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
@@ -218,7 +219,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.15.0'
+  VERSION:'1.16.0'
 };
 /* ============================================================ */
 
@@ -423,7 +424,7 @@ const SCAN=(()=>{
     const spanO=Math.max(1,dDiff(fromO,toO)/30.44),got=new Set(found.map(f=>f.id));
     const other=Object.values(groups).filter(g=>!got.has(g.key)).map(g=>{const it=g.items.sort((a,b)=>a.date.localeCompare(b.date)),last=it[it.length-1],total=-it.reduce((s,t)=>s+t.amt,0);
       const amts=it.map(t=>-t.amt),stable=it.length>=2&&Math.max(...amts)<=Math.min(...amts)*1.25+3,k=g.known;
-      const name=k?k[1]:titleCase(last.desc.toLowerCase().replace(/\s+/g,' ').trim()).slice(0,30);
+      const name=k?k[1]:titleCase(last.desc.toLowerCase().replace(/\s*\b(ref|reference)\b[:.]?\s*\S+/g,'').replace(/\s+/g,' ').trim()).slice(0,30);
       return {id:g.key,name,kind:k?k[2]:'bill',emoji:k?k[3]:'🧾',cat:k?k[4]:'Other bill',amount:Math.round((it.length===1?total:total/spanO)*100)/100,cycle:'monthly',last:last.date,next:nextFrom(last.date,'monthly',todayIso),
         count:it.length,vary:!stable,conf:'other',raw:last.desc,total:Math.round(total*100)/100,cc:!!(k&&k[4]==='Credit card')}})
       .filter(o=>o.total>=3).sort((a,b)=>(b.cc-a.cc)||b.total-a.total).slice(0,25);
@@ -457,13 +458,83 @@ const SCAN=(()=>{
       const p=it.length>=2?mkPay([...it],k,'name'):null;
       const gp=[];for(let i=1;i<it.length;i++)gp.push(dDiff(it[i-1].date,it[i].date));
       const monthly=k==='\u0000pay'&&pay?pay.amount:p?p.amount:it.length===1||Math.min(...gp)>=24?med(it.map(t=>t.amt)):total/spanM;
-      return {name:titleCase(last.desc.toLowerCase().replace(/\s+/g,' ').trim()).slice(0,30)||'Money in',count:it.length,total:Math.round(total*100)/100,monthly:Math.round(monthly*100)/100,
+      return {name:titleCase(last.desc.toLowerCase().replace(/\s*\b(ref|reference)\b[:.]?\s*\S+/g,'').replace(/\s+/g,' ').trim()).slice(0,30)||'Money in',count:it.length,total:Math.round(total*100)/100,monthly:Math.round(monthly*100)/100,
         day:p&&p.cycle==='monthly'?p.day:+last.date.slice(8,10),last:last.date,cycle:p?p.cycle:null,likely:k==='\u0000pay',day:k==='\u0000pay'&&pay?pay.day:(p&&p.cycle==='monthly'?p.day:+last.date.slice(8,10))}})
       .sort((a,b)=>(b.likely-a.likely)||b.total-a.total).slice(0,15);
     if(pay)delete pay.items;
     return {found,other,pay,incoming,from,to,count:tx.length}}
   function scan(text,todayIso){const rows=parseCSV(text);const r=toTx(rows);if(r.err)return {err:r.err};return detect(r.tx,todayIso)}
-  return {scan,parseCSV,toTx,detect,clean};
+  // ---------- PDF statements ----------
+  // pages: [[{s:text,x:left,y:baseline,w:width}]] from pdf.js. Rebuilds the transaction table from where text sits on the page.
+  const MONS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+  const AMT=/^[-−]?£?\d{1,3}(?:,\d{3})*\.\d{2}(?:\s?(?:CR|DR|Cr|Dr|cr|dr|-))?$|^[-−]?£?\d+\.\d{2}(?:\s?(?:CR|DR|Cr|Dr|cr|dr))?$/;
+  const TYPES=/^(DD|SO|FPI|FPO|BGC|DEB|CPT|TFR|BP|CHG|PAY|D\/D|S\/O|BACS|ATM|DR|CR|FEE|INT|COR|DEP|CHQ|POS|VIS|\)\)\)|OBP|BCC|CSH)$/;
+  const SKIP=/brought forward|carried forward|opening balance|closing balance|start balance|end balance|balance b\/f|balance c\/f|^total|total (paid|money|payments|in|out)|previous balance|new balance/i;
+  const FOOT=/^page \d|continued|sort code|account (number|no)|statement (date|period|number)|authorised by|regulated by|financial services|registered (office|in)|www\.|\.co\.uk|\.com\b|0\d{3} ?\d{3} ?\d{4}|iban|bic\b|swift/i;
+  function pdfDate(s){let m;s=s.trim();
+    if(m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/)){const y=+m[3]<100?2000+ +m[3]:+m[3];return {y,m:+m[2],d:+m[1],len:m[0].length}}
+    if(m=s.match(/^(\d{1,2})(?:st|nd|rd|th)?[ \-]?(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?,?(?:[ \-](\d{4}|\d{2})(?!\d|\.\d|,\d))?/i)){
+      const y=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):null;return {y,m:MONS[m[2].toLowerCase()],d:+m[1],len:m[0].length}}
+    return null}
+  const amtVal=s=>{const neg=/^[-−]|(DR|Dr|dr|-)$/.test(s.trim());const v=parseFloat(s.replace(/[^\d.]/g,''));return {v,neg,cr:/CR|Cr|cr$/.test(s.trim())}};
+  function lines(items){
+    const its=items.filter(i=>i.s&&i.s.trim()).map(i=>({...i,s:i.s.replace(/\s+/g,' ')})).sort((a,b)=>b.y-a.y||a.x-b.x);const L=[];
+    its.forEach(i=>{const l=L.find(l=>Math.abs(l.y-i.y)<=2.5);if(l)l.items.push(i);else L.push({y:i.y,items:[i]})});
+    L.forEach(l=>{l.items.sort((a,b)=>a.x-b.x);
+      // join pieces that touch, so "Money" "In" and "1,650" ".00" become one cell
+      const c=[];l.items.forEach(i=>{const p=c[c.length-1];if(p&&i.x-(p.x+p.w)<2.2&&!(AMT.test(p.s.trim())&&AMT.test(i.s.trim()))){p.s+=(i.x-(p.x+p.w)>0.8?' ':'')+i.s;p.w=i.x+i.w-p.x}else c.push({...i})});
+      // split cells that pdf.js gave as one run but hold an amount at the end ("Tesco 12.50")
+      l.cells=c.map(x=>({...x,s:x.s.trim()})).filter(x=>x.s);l.text=l.cells.map(x=>x.s).join(' ')});
+    return L.sort((a,b)=>b.y-a.y)}
+  function header(l){const cols=[];let hits=0;
+    // header words can be split into separate cells; group cells that are close together
+    const g=[];l.cells.forEach(c=>{const p=g[g.length-1];if(p&&c.x-(p.x+p.w)<9&&!/balance/i.test(c.s)&&!/balance/i.test(p.s)&&!/^(date|description|details|type)$/i.test(c.s)&&!/^(date|description|details|type)$/i.test(p.s)){p.s+=' '+c.s;p.w=c.x+c.w-p.x}else g.push({...c})});
+    g.forEach(c=>{const t=c.s.toLowerCase().replace(/[()£$€]/g,' ').replace(/\s+/g,' ').trim();let k=null;
+      if(/balance/.test(t))k='bal';else if(/\b(in|credit|credits|deposits?|receipts?|paid in|money in)\b/.test(t))k='in';
+      else if(/\b(out|debit|debits|withdrawals?|payments?|paid out|money out|spent)\b/.test(t))k='out';else if(/\bamount\b|\bvalue\b/.test(t))k='amt';else if(/^type\b/.test(t))k='type';
+      if(k){cols.push({k,l:c.x,r:c.x+c.w,c:c.x+c.w/2});if(k!=='type')hits++}});
+    const hasDate=l.cells.some(c=>/^(date|posted|transaction date|date posted)/i.test(c.s));
+    return hits>=2||(hasDate&&hits>=1)?cols:null}
+  function fromPages(pages,todayIso){
+    const all=pages.map(lines);const flat=all.flat();if(!flat.length)return {err:'notext'};
+    const fullText=flat.map(l=>l.text).join('\n');
+    // a reference date for statements that leave the year off ("9 Dec")
+    let refIso=todayIso;const fulls=[];fullText.replace(/\b(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]* (20\d{2})\b|\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/gi,(m,a,b,c,d,e,f)=>{const iso=c?`${c}-${String(MONS[b.toLowerCase()]).padStart(2,'0')}-${String(a).padStart(2,'0')}`:`${f}-${String(e).padStart(2,'0')}-${String(d).padStart(2,'0')}`;fulls.push(iso);return m});
+    const cap=(()=>{const t=new Date(todayIso+'T12:00:00');t.setDate(t.getDate()+45);return t.toISOString().slice(0,10)})();const ok=fulls.filter(x=>x<=cap).sort();if(ok.length)refIso=ok.at(-1);
+    const isoOf=dt=>{const p=n=>String(n).padStart(2,'0');if(dt.y)return `${dt.y}-${p(dt.m)}-${p(dt.d)}`;const ry=+refIso.slice(0,4);let iso=`${ry}-${p(dt.m)}-${p(dt.d)}`;if(iso>refIso)iso=`${ry-1}-${p(dt.m)}-${p(dt.d)}`;return iso};
+    const rows=[];let cols=null,lastDate=null;
+    all.forEach(pl=>{let inTable=false,prev=null;
+      pl.forEach(l=>{const h=header(l);if(h){cols=h;inTable=true;prev=null;return}
+        const amts=l.cells.filter(c=>AMT.test(c.s));
+        const dt=pdfDate(l.text);if(dt&&dt.m>=1&&dt.m<=12&&dt.d>=1&&dt.d<=31)lastDate=isoOf(dt);
+        if(!amts.length){ // a second line of the description, e.g. "Ref: 1234"
+          if(prev&&inTable&&!dt&&!FOOT.test(l.text)&&prev.y-l.y<16&&prev.extra<1&&l.text.length<45){prev.desc+=' '+l.text;prev.extra++;prev.y=l.y}else if(FOOT.test(l.text))prev=null;
+          return}
+        if(SKIP.test(l.text)){if(cols||inTable){const b=amts[amts.length-1];rows.push({skip:true,bal:amtVal(b.s)})}prev=null;return}
+        if(!lastDate||(!dt&&!inTable&&!cols))return;
+        // which column is each amount in?
+        let inV=0,outV=0,amtV=null,bal=null;
+        amts.forEach(a=>{const ac={l:a.x,r:a.x+a.w,c:a.x+a.w/2};const v=amtVal(a.s);
+          let col=null;if(cols){let best=1e9;cols.filter(c=>c.k!=='type').forEach(c=>{const d=Math.min(Math.abs(c.r-ac.r),Math.abs(c.c-ac.c),Math.abs(c.l-ac.l));if(d<best){best=d;col=c.k}});if(best>60)col=null}
+          if(!col)col=a===amts[amts.length-1]&&amts.length>1?'bal':'amt';
+          if(col==='bal')bal=v;else if(col==='in')inV+=v.v;else if(col==='out')outV+=v.v;else amtV=v});
+        let amt=null;
+        if(inV||outV)amt=inV-outV;else if(amtV)amt=amtV.neg?-amtV.v:amtV.cr?amtV.v:null;
+        let desc=l.cells.filter(c=>!AMT.test(c.s)).map(c=>c.s).join(' ');
+        if(dt)desc=desc.replace(new RegExp('^'+l.text.slice(0,dt.len).replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')),'').trim()||desc;
+        let type='';desc=desc.split(' ').filter(w=>{if(!type&&TYPES.test(w)){type=w;return false}return true}).join(' ').trim();
+        if(!desc)return;
+        const row={date:lastDate,desc,type,amt,unsigned:amt===null?(amtV?amtV.v:null):null,bal:bal,y:l.y,extra:0};rows.push(row);prev=row});
+      });
+    // amounts with no sign and no column: work it out from how the balance moved
+    let lastBal=null;const asc=rows.filter(r=>!r.skip).length>1&&rows.filter(r=>!r.skip)[0].date>rows.filter(r=>!r.skip).at(-1).date;
+    const order=asc?[...rows].reverse():rows;
+    order.forEach(r=>{if(r.bal){const b=r.bal.neg?-r.bal.v:r.bal.v;if(!r.skip&&r.amt===null&&r.unsigned!=null&&lastBal!==null)r.amt=Math.abs(b-(lastBal+r.unsigned))<0.02?r.unsigned:-r.unsigned;lastBal=b}});
+    const tx=rows.filter(r=>!r.skip&&r.amt!==null&&isFinite(r.amt)).map(r=>({date:r.date,desc:r.desc,type:r.type,amt:Math.round((r.unsigned!=null&&r.amt===null?-r.unsigned:r.amt)*100)/100}));
+    rows.filter(r=>!r.skip&&r.amt===null&&r.unsigned!=null).forEach(r=>tx.push({date:r.date,desc:r.desc,type:r.type,amt:-r.unsigned}));
+    if(!tx.length)return {err:'notx'};
+    return detect(tx,todayIso)}
+  return {scan,parseCSV,toTx,detect,clean,fromPages,pdfDate};
 })();
 
 /* ---------- helpers ---------- */
@@ -891,15 +962,21 @@ function mealText(){const v=mealVals();if(!v||!v.total)return '';return `🍽️
 function installSheet(){openSheet(`<h3>📲 Add Brassic to your home screen</h3>${BI.html(!!deferredInstall,(CONFIG.SITE_URL||location.href.replace(/app\.html.*$/,''))+'app.html')}<button class="bi-btn ghost" data-act="closesheet">Maybe later</button>`)}
 /* statement scan screens: the file is read in memory only and never saved or sent */
 let scanRes=null;
+let PDFJS=null;
+async function readPdf(f){
+  if(!PDFJS){try{PDFJS=await import(new URL('pdf/pdf.min.mjs',location.href).href);PDFJS.GlobalWorkerOptions.workerSrc=new URL('pdf/pdf.worker.min.mjs',location.href).href}catch(e){PDFJS=null;throw {loadFail:true}}}
+  const task=PDFJS.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,verbosity:0}),doc=await task.promise;const P=[];
+  try{for(let i=1;i<=Math.min(doc.numPages,40);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();P.push(tc.items.filter(t=>'str' in t).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width})))}}finally{try{task.destroy()}catch(e){}}
+  return P}
 function scanSheet(msg){scanRes=null;openSheet(`<h3>🔍 Find your bills & subs</h3>
   <p class="sub" style="font-size:15px;line-height:1.5">Brassic reads a bank statement file <b>on this phone</b> and spots payments that repeat. The file is never uploaded or saved. Only the items you choose are kept.</p>
   ${msg?`<div class="insight" style="margin-top:12px">${msg}</div>`:''}
-  <ol class="bi-steps" style="margin-top:14px"><li><b>1</b><span>Download your transactions from your bank as a <b>CSV file</b>. Two or three months is ideal.</span></li><li><b>2</b><span>Tap the button below and pick that file.</span></li><li><b>3</b><span>Tick what you want to add. Done.</span></li></ol>
-  <label class="btn" style="cursor:pointer">📄 Choose statement file<input type="file" id="scanfile" accept=".csv,text/csv,text/plain,application/vnd.ms-excel,text/comma-separated-values" hidden></label>
-  <details class="help"><summary>How do I get a CSV from my bank?</summary>
-   <p><b>Lloyds</b> (only on the website): in Chrome tap ⋮ and tick <b>Desktop site</b>, log in to Internet Banking, open your account, then <b>Statement options → Export</b> (or Download transactions) and choose <b>CSV</b>.</p>
+  <ol class="bi-steps" style="margin-top:14px"><li><b>1</b><span>Download a statement from your bank as a <b>PDF</b> or <b>CSV</b> file. Two or three months is ideal.</span></li><li><b>2</b><span>Tap the button below and pick that file.</span></li><li><b>3</b><span>Tick what you want to add. Done.</span></li></ol>
+  <label class="btn" style="cursor:pointer">📄 Choose statement file<input type="file" id="scanfile" accept=".csv,.pdf,text/csv,text/plain,application/pdf,application/vnd.ms-excel,text/comma-separated-values" hidden></label>
+  <details class="help"><summary>How do I get a statement file?</summary>
+   <p><b>Lloyds CSV</b> (only on the website): in Chrome tap ⋮ and tick <b>Desktop site</b>, log in to Internet Banking, open your account, then <b>Statement options → Export</b> (or Download transactions) and choose <b>CSV</b>.</p>
    <p><b>Other banks:</b> look in online banking or your banking app for <b>Export</b>, <b>Download transactions</b> or <b>Statements</b>, and pick <b>CSV</b> (sometimes called "spreadsheet" or "Excel"). Some banks only offer it on their website, not in the app.</p>
-   <p><b>Only got a PDF?</b> Brassic can't read PDF statements yet. Look for a CSV or "export transactions" option instead.</p></details>`)}
+   <p><b>PDF statements</b> work too, like the ones you can download in most banking apps (for Lloyds, use the <b>Statements</b> section of the app). A CSV is a little more accurate if your bank offers one. Scanned or photographed statements can't be read.</p></details>`)}
 function dupOf(f){const n=f.name.toLowerCase();
   const sub=S.subs.find(x=>{const xn=x.name.toLowerCase();return xn===n||xn.includes(n)||n.includes(xn)||(Math.abs(x.amount-f.amount)<.5&&Math.abs(parse(x.next).getDate()-parse(f.next).getDate())<=2)});
   if(sub)return 'Already in Brassic';
@@ -921,7 +998,7 @@ const scanRow=f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox"
 function scanResults(r){const main=r.found.length;r.found=r.found.concat(r.other||[]);scanRes=r;const all=r.found.map((f,i)=>({...f,dup:dupOf(f),i})),rows=all.slice(0,main),more=all.slice(main);
   const fresh=rows.filter(x=>!x.dup).length,noPay=!(S.money&&S.money.incomes&&S.money.incomes.length);
   openSheet(`<h3>${rows.length?`Found ${rows.length} regular payment${rows.length>1?'s':''}`:'No regular payments found'}</h3>
-  <p class="sub">${r.count} transactions · ${nice(r.from)} to ${nice(r.to)}</p>
+  <p class="sub">${r.count} transactions · ${nice(r.from)} to ${nice(r.to)}${r.pdf?' · from a PDF, so give the amounts a quick check':''}</p>
   ${rows.length?'':`<p class="muted" style="margin-top:10px">Try a longer period (2–3 months) so Brassic can see payments repeat.</p>`}
   <form data-form="scanadd">
   ${moneyIn(r)}
@@ -1104,7 +1181,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.name==='cov
 document.addEventListener('change',e=>{if(e.target.name==='cat'&&e.target.form)e.target.form.dataset.manual='1'});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 document.addEventListener('change',e=>{if(e.target.id!=='scanfile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){scanSheet('That\'s a <b>PDF</b>. Brassic can only read <b>CSV</b> files for now. Look for an "Export" or "Download transactions" option at your bank.');return}
+  if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){if(f.size>30e6){scanSheet('That PDF is too big. Try a statement covering 2–3 months.');return}
+    openSheet(`<h3>📄 Reading your statement…</h3><p class="sub" style="font-size:15px">This happens on your phone. Nothing is uploaded.</p><div class="loadbar"><span></span></div>`);
+    readPdf(f).then(pages=>{const r=SCAN.fromPages(pages,iso(today()));
+      if(r.err){scanSheet(r.err==='notext'?'That PDF is a <b>picture</b> (a scan or photo), so there\'s no text to read. Download the statement from your bank\'s app or website instead, or use a <b>CSV</b>.':'Brassic couldn\'t find a list of transactions in that PDF. Try a <b>CSV</b> export if your bank has one, as it works with almost every bank.');return}
+      r.pdf=true;scanResults(r)})
+    .catch(err=>scanSheet(err&&err.name==='PasswordException'?'That PDF has a <b>password</b> on it. Download it again without one, or use a <b>CSV</b>.':err&&err.loadFail?'Couldn\'t load the PDF reader. Check you\'re online and try again.':'Sorry, that PDF couldn\'t be read. A <b>CSV</b> export usually works.'));return}
   if(f.size>8e6){scanSheet('That file is too big. Try downloading 2–3 months instead.');return}
   f.text().then(t=>{const r=SCAN.scan(t,iso(today()));if(r.err){scanSheet(r.err==='layout'?'Brassic couldn\'t find dates and amounts in that file. Make sure it\'s the CSV transactions export from your bank.':'That file didn\'t have any transactions in it.');return}scanResults(r)}).catch(()=>scanSheet('Sorry, that file couldn\'t be read.'))});
 document.addEventListener('change',e=>{if(e.target.id!=='restorefile')return;const f=e.target.files[0];if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!Array.isArray(d.subs))throw 0;S=Object.assign(def(),d);rollSubs();done('Restored ✓')}).catch(()=>toast('That file is not a Brassic backup'))});

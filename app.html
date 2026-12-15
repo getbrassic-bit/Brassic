@@ -146,6 +146,7 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .loadbar{height:6px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:18px}.loadbar span{display:block;height:100%;width:40%;background:var(--acc);border-radius:9px;animation:lb 1.1s ease-in-out infinite alternate}@keyframes lb{from{margin-left:0}to{margin-left:60%}}
 .pw{background:linear-gradient(160deg,#2a2350,#1d1d2b);border:1px solid #3d3470;border-radius:20px;padding:14px 16px;margin-top:14px}.pwh{font-weight:900;font-size:17px}.pw .inrow{border-color:#3d3470}
 .pwblur{filter:blur(4px);opacity:.7;margin-top:8px;line-height:1.8;user-select:none}
+.upnudge{margin-top:12px;border:1px dashed #3d3470;border-radius:16px;padding:12px 14px;font-size:14.5px;line-height:1.45;color:var(--mute)}.upnudge b{color:var(--text)}.upnudge .btn{margin-top:10px;padding:11px;font-size:15px;color:var(--vio)}
 .sumline{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.sumline:last-child{border:0}.sumline .se{font-size:24px;width:30px;text-align:center}.sumline>b{white-space:nowrap;font-size:17px}
 .splitnote{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mute);background:var(--card2);border-radius:12px;padding:8px 10px}
 .more{margin-top:14px;background:var(--card);border-radius:18px;padding:12px 14px}.more summary{font-weight:800;cursor:pointer;list-style:none}.more summary::-webkit-details-marker{display:none}
@@ -226,7 +227,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.20.1'
+  VERSION:'1.20.2'
 };
 /* ============================================================ */
 
@@ -1137,7 +1138,7 @@ function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWat
     <div class="card" style="padding:4px 16px;margin-top:14px">
       ${pay?`<div class="sumline"><span class="se">💰</span><span class="grow"><b>Your pay</b><br><span class="muted">around the ${ordinal(pay.day)}</span></span><b class="pos">${GBP0.format(Math.round(pay.monthly))}<small class="muted"> /mo</small></b></div>`:`<div class="sumline"><span class="se">💰</span><span class="grow"><b>Pay not spotted</b><br><span class="muted">Add it in a tap from the Spend tab</span></span></div>`}
       ${line('📅','bill',grp('bill'))}${line('🔁','subscription',grp('sub'))}</div>
-    ${left>0?`<p class="muted" style="margin:10px 2px 0">${left} more found. Add ${left>1?'them':'it'} any time from the Bills tab.</p>`:''}
+    ${left>0?`<div class="upnudge"><span class="grow"><b>${left} more found.</b> Free adds ${FREE_SCAN_ADD} to start. Add the rest by hand any time, or get them all in one tap with Pro.</span><button type="button" class="btn ghost" data-act="pro" data-why="Adding everything in one tap">💎 Add all ${fresh} with Pro · ${CONFIG.PRO_PRICE} once</button></div>`:''}
     <div hidden>${full}</div>
     <button class="btn" type="submit" form="scanform" style="margin-top:18px">Looks good, add them</button>
     <button class="btn ghost" data-act="scanreview" style="margin-top:10px">Let me check them first</button>

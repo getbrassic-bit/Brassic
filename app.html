@@ -146,6 +146,7 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .loadbar{height:6px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:18px}.loadbar span{display:block;height:100%;width:40%;background:var(--acc);border-radius:9px;animation:lb 1.1s ease-in-out infinite alternate}@keyframes lb{from{margin-left:0}to{margin-left:60%}}
 .pw{background:linear-gradient(160deg,#2a2350,#1d1d2b);border:1px solid #3d3470;border-radius:20px;padding:14px 16px;margin-top:14px}.pwh{font-weight:900;font-size:17px}.pw .inrow{border-color:#3d3470}
 .pwblur{filter:blur(4px);opacity:.7;margin-top:8px;line-height:1.8;user-select:none}
+.sumline{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.sumline:last-child{border:0}.sumline .se{font-size:24px;width:30px;text-align:center}.sumline>b{white-space:nowrap;font-size:17px}
 .splitnote{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mute);background:var(--card2);border-radius:12px;padding:8px 10px}
 .more{margin-top:14px;background:var(--card);border-radius:18px;padding:12px 14px}.more summary{font-weight:800;cursor:pointer;list-style:none}.more summary::-webkit-details-marker{display:none}
 .inrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.inrow:last-child{border:0}.inrow input{width:22px;height:22px;accent-color:var(--acc);flex:none}
@@ -225,7 +226,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.20.0'
+  VERSION:'1.20.1'
 };
 /* ============================================================ */
 
@@ -1113,12 +1114,12 @@ const scanRow=f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox"
    <select class="inp ktype" name="k${f.i}" aria-label="Type"><option value="bill" ${f.kind==='bill'?'selected':''}>Bill</option><option value="sub" ${f.kind==='sub'?'selected':''}>Subscription</option><optgroup label="Split it with">${S.groups.map(g=>`<option value="g:${g.id}">${g.emoji||'🏠'} ${esc(g.name)}</option>`).join('')}<option value="newgroup">➕ A new group…</option></optgroup></select></div>
    <div class="splitnote" hidden>🧾 You pay it, split equally with the group. Only your share counts in Safe to spend, and Brassic tracks what everyone owes you.</div>
    ${f.dup?`<div class="muted" style="margin-top:4px">${f.dup}</div>`:f.conf==='other'?`<div class="muted" style="margin-top:4px">${f.count===1?'Once':f.count+' times'} · ${money(f.total)} in total · last ${nice(f.last)}</div>`:f.conf==='once'?`<div class="muted" style="margin-top:4px">Only seen once in this file. Check it's still active.</div>`:''}</div></div>`;
-function scanResults(r){const main=r.found.length;r.pw=priceWatch({...r,found:r.found});r.found=r.found.concat(r.other||[]);scanRes=r;let nTick=0;const all=r.found.map((f,i)=>{const dup=dupOf(f);const tick=!dup&&i<main&&(S.pro||nTick<FREE_SCAN_ADD);if(tick)nTick++;return {...f,dup,i,tick}}),rows=all.slice(0,main),more=all.slice(main);
+function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWatch({...r,found:r.found});r.found=r.found.concat(r.other||[]);r._prep=true}const main=r._main;scanRes=r;let nTick=0;const all=r.found.map((f,i)=>{const dup=dupOf(f);const tick=!dup&&i<main&&(S.pro||nTick<FREE_SCAN_ADD);if(tick)nTick++;return {...f,dup,i,tick}}),rows=all.slice(0,main),more=all.slice(main);
   const fresh=rows.filter(x=>!x.dup).length,noPay=!(S.money&&S.money.incomes&&S.money.incomes.length);
-  openSheet(`<h3>${rows.length?`Found ${rows.length} regular payment${rows.length>1?'s':''}`:'No regular payments found'}</h3>
+  const full=`<h3>${rows.length?`Found ${rows.length} regular payment${rows.length>1?'s':''}`:'No regular payments found'}</h3>
   <p class="sub">${r.count} transactions · ${nice(r.from)} to ${nice(r.to)}${r.pdf?' · from a PDF, so give the amounts a quick check':''}</p>
   ${rows.length?'':`<p class="muted" style="margin-top:10px">Try a longer period (2–3 months) so Brassic can see payments repeat.</p>`}
-  <form data-form="scanadd">
+  <form data-form="scanadd" id="scanform">
   ${pwCard(r.pw)}
   ${moneyIn(r)}
   ${rows.length?'<h2 style="margin-top:18px">🔁 Regular payments</h2>':''}
@@ -1127,7 +1128,21 @@ function scanResults(r){const main=r.found.length;r.pw=priceWatch({...r,found:r.
   <div style="margin-top:8px">${rows.map(scanRow).join('')}</div>
   ${more.length?`<details class="more"><summary>➕ Something missing? See ${more.length} other payments out</summary><p class="muted" style="margin:8px 0 0">Tick any that are bills, like a credit card. Amounts are the average per month.</p>${more.map(scanRow).join('')}</details>`:''}
   ${all.length||(r.incoming||[]).length?`<button class="btn" style="margin-top:16px">${all.length?'Add selected':'Save'}</button><p class="muted" style="margin-top:10px;text-align:center">${fresh} new · you can edit anything later</p>`:''}
-  </form><button class="btn ghost" data-act="scanagain" style="margin-top:10px">Try another file</button>${r.pdf?'<button class="btn ghost" data-act="pdflayout" style="margin-top:10px">Something look wrong? Show layout</button>':''}`);payTot()}
+  </form><button class="btn ghost" data-act="scanagain" style="margin-top:10px">Try another file</button>${r.pdf?'<button class="btn ghost" data-act="pdflayout" style="margin-top:10px">Something look wrong? Show layout</button>':''}`;
+  // first setup: a calm summary first, with the full list one tap away
+  if(inSetup&&!review&&rows.length){const tk=rows.filter(x=>x.tick),pay=(r.incoming||[]).find(x=>x.likely),grp=k=>tk.filter(x=>k==='bill'?x.kind==='bill':x.kind!=='bill'),
+      line=(emo,label,list)=>list.length?`<div class="sumline"><span class="se">${emo}</span><span class="grow"><b>${list.length} ${label}${list.length>1?'s':''}</b><br><span class="muted">${list.slice(0,3).map(x=>esc(x.name)).join(', ')}${list.length>3?` +${list.length-3} more`:''}</span></span><b>${GBP0.format(Math.round(list.reduce((a,x)=>a+pwMonth(x),0)))}<small class="muted"> /mo</small></b></div>`:'',
+      left=fresh-tk.length;
+    openSheet(`<h3>Here's what we found</h3><p class="sub">${nice(r.from)} to ${nice(r.to)} · read on this phone, nothing uploaded</p>
+    <div class="card" style="padding:4px 16px;margin-top:14px">
+      ${pay?`<div class="sumline"><span class="se">💰</span><span class="grow"><b>Your pay</b><br><span class="muted">around the ${ordinal(pay.day)}</span></span><b class="pos">${GBP0.format(Math.round(pay.monthly))}<small class="muted"> /mo</small></b></div>`:`<div class="sumline"><span class="se">💰</span><span class="grow"><b>Pay not spotted</b><br><span class="muted">Add it in a tap from the Spend tab</span></span></div>`}
+      ${line('📅','bill',grp('bill'))}${line('🔁','subscription',grp('sub'))}</div>
+    ${left>0?`<p class="muted" style="margin:10px 2px 0">${left} more found. Add ${left>1?'them':'it'} any time from the Bills tab.</p>`:''}
+    <div hidden>${full}</div>
+    <button class="btn" type="submit" form="scanform" style="margin-top:18px">Looks good, add them</button>
+    <button class="btn ghost" data-act="scanreview" style="margin-top:10px">Let me check them first</button>
+    <p class="muted" style="text-align:center;margin-top:10px">You can change anything later.</p>`);payTot();return}
+  openSheet(full);payTot()}
 
 function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off. Yours forever. No subscription (we'd never).</div></div>
   <div class="pro-list"><div>🔍 Add everything from a statement scan in one tap</div><div>📈 Price watch: spot price rises, forgotten subs and things you meant to cancel</div><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
@@ -1218,6 +1233,7 @@ const A={
   calpick:e=>{calDay=e.dataset.v;render();setTimeout(()=>{const h=document.querySelector('#swipe h2');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})},30)},
   scan:()=>{inSetup=false;scanSheet()},
   scanagain:()=>scanSheet(),
+  scanreview:()=>{if(scanRes)scanResults(scanRes,true)},
   startscan:()=>{inSetup=true;scanSheet()},
   startskip:()=>{closeSheet();afterSetup()},
   pdflayout:()=>{if(!lastPdf)return;const t=SCAN.layout(lastPdf);openSheet(`<h3>📋 Statement layout</h3><p class="sub" style="font-size:15px;line-height:1.5">This shows how your PDF is laid out, with <b>every name and number blanked out</b> (9s and Xs). Copy it and send it to us so we can teach Brassic your bank.</p>

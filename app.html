@@ -221,7 +221,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.17.0'
+  VERSION:'1.17.1'
 };
 /* ============================================================ */
 
@@ -350,7 +350,7 @@ const SCAN=(()=>{
     const tx=[];for(let i=start;i<rows.length;i++){const r=rows[i];const d=pdate(r[c.date]);if(!d)continue;
       let a=null;if(c.out>=0||c.inn>=0){const o=c.out>=0?pamt(r[c.out]):null,n=c.inn>=0?pamt(r[c.inn]):null;if(o)a=-Math.abs(o);else if(n)a=Math.abs(n)}
       if(a==null&&c.amount>=0)a=pamt(r[c.amount]);if(a==null||a===0)continue;
-      const desc=[c.desc>=0?r[c.desc]:'',c.desc2>=0?r[c.desc2]:''].filter(Boolean).join(' ');
+      const desc=[c.desc>=0?r[c.desc]:'',c.desc2>=0?r[c.desc2]:''].map(x=>String(x).replace(/^'+/,'').trim()).filter(Boolean).join(' ');
       tx.push({date:d,desc:desc||'Unknown',type:c.type>=0?r[c.type]:'',amt:a})}
     return {tx,err:tx.length?null:'none'}}
   // known merchants: [regex, display name, kind, emoji, category]

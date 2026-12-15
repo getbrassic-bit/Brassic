@@ -86,10 +86,10 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .seg button.on{background:var(--card2);color:var(--text)}
 nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(440px,calc(100% - 28px));background:rgba(30,30,41,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:24px;display:flex;padding:6px;z-index:5}
 nav.tabs[hidden]{display:none}
-nav.tabs button{flex:1;min-width:0;padding:8px 0 6px;border-radius:18px;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button{flex:1 1 0;min-width:0;padding:8px 0 6px;border-radius:18px;color:var(--mute);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button span{font-size:20px;filter:grayscale(1);opacity:.7}
 nav.tabs button.on{background:var(--acc);color:var(--ink)}
-nav.tabs{isolation:isolate}nav.tabs .tabind{position:absolute;left:0;top:0;border-radius:18px;background:var(--acc);z-index:-1;pointer-events:none;transition:transform .42s cubic-bezier(.3,1.25,.4,1),width .3s}
+nav.tabs{isolation:isolate}nav.tabs .tabind{position:absolute;left:6px;top:6px;bottom:6px;width:calc((100% - 12px) / 5);border-radius:18px;background:var(--acc);z-index:-1;pointer-events:none;transition:transform .42s cubic-bezier(.3,1.25,.4,1)}
 nav.tabs:has(.tabind[data-ready]) button.on{background:transparent}nav.tabs button{position:relative}
 .seg.glide{position:relative;isolation:isolate}.seg.glide button.on{background:transparent}.seg .segpill{position:absolute;top:4px;bottom:4px;left:4px;border-radius:11px;background:var(--card2);z-index:-1;pointer-events:none;transition:transform .36s cubic-bezier(.3,1.2,.4,1),width .3s}
 nav.tabs button.on span{filter:none;opacity:1}
@@ -204,7 +204,7 @@ a{color:var(--acc)}
 .hero .big,.stat b,.mgrid b,.gstat b{font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion: reduce){nav.tabs .tabind,.seg .segpill{transition:none!important}}
 @media (prefers-reduced-motion: no-preference){
- .view.enter{animation:vin .34s cubic-bezier(.2,.8,.2,1) both}.view.enter.sub{animation:none}.view.enter.sw.dr,.view.enter.sub.sw.dr #swipe{--dx:46vw;--ry:-9deg;--sc:.94}.view.enter.sw.dl,.view.enter.sub.sw.dl #swipe{--dx:-46vw;--ry:9deg;--sc:.94}.view.enter.sw{animation-duration:.42s}
+ .view.enter{animation:vin .34s cubic-bezier(.2,.8,.2,1) both}.view.enter.sub{animation:none}.view.enter.sw.dr,.view.enter.sub.sw.dr #swipe{--dx:46vw;--ry:-4deg;--sc:.95}.view.enter.sw.dl,.view.enter.sub.sw.dl #swipe{--dx:-46vw;--ry:4deg;--sc:.95}.view.enter.sw{animation-duration:.42s}
  #app{perspective:1200px}.view,#swipe{transform-origin:50% 40%;will-change:auto}.view.enter.sub #swipe{animation:vin .32s cubic-bezier(.2,.8,.2,1) both}.view.enter.sub.dr #swipe{--dx:28px}.view.enter.sub.dl #swipe{--dx:-28px}
  .view.enter.sub > .rise{animation:none}.view.enter.dr{--dx:22px}.view.enter.dl{--dx:-22px}
  @keyframes vin{from{opacity:0;transform:translateX(var(--dx,0)) scale(var(--sc,1)) rotateY(var(--ry,0deg))}to{opacity:1;transform:none}}
@@ -259,7 +259,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.23.1'
+  VERSION:'1.23.3'
 };
 /* ============================================================ */
 
@@ -746,10 +746,10 @@ function render(){
 let _lastTab=null,_lastGroup=null,_firstPaint=true,_lastSub='',_segIdx=null;
 // the lime highlight glides between tabs instead of jumping
 function glideNav(){const nav=$('#nav');if(!nav||nav.hidden)return;let ind=nav.querySelector('.tabind');if(!ind){ind=document.createElement('i');ind.className='tabind';nav.prepend(ind)}
-  const b=nav.querySelector('button.on');if(!b)return;
-  if(!b.offsetWidth){requestAnimationFrame(glideNav);return}
-  const first=!ind.dataset.ready;if(first)ind.style.transition='none';ind.style.width=b.offsetWidth+'px';ind.style.height=b.offsetHeight+'px';ind.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`;
-  if(first){ind.dataset.ready='1';requestAnimationFrame(()=>ind.style.transition='')}}
+  const bs=[...nav.querySelectorAll('button')],k=bs.findIndex(b=>b.classList.contains('on'));if(k<0)return;
+  // the highlight is always exactly one slot wide and moves in whole slots, so it can't come out uneven
+  const first=!ind.dataset.ready;if(first)ind.style.transition='none';ind.style.width='';ind.style.transform=`translateX(${k*100}%)`;
+  if(first){ind.dataset.ready='1';requestAnimationFrame(()=>requestAnimationFrame(()=>ind.style.transition=''))}}
 addEventListener('resize',()=>glideNav());
 // the pill in a switch (Bills / Subs / Calendar) slides across
 function glideSeg(from){const seg=$('#app .seg');if(!seg){_segIdx=null;return}const btns=[...seg.querySelectorAll('button')],i=btns.findIndex(b=>b.classList.contains('on'));if(i<0)return;
@@ -1423,29 +1423,31 @@ const PAGES=[['home'],['subs','bills'],['subs','subs'],['subs','cal'],['spend'],
 const pageNow=()=>PAGES.findIndex(p=>p[0]===tab&&(p[0]!=='subs'||p[1]===(['subs','cal'].includes(S.billTab)?S.billTab:'bills')));
 function goPage(k,dir){const p=PAGES[k];if(!p)return;_swipeIn=dir;const main=p[0]!==tab;if(p[0]==='subs')S.billTab=p[1];if(main){tab=p[0];openGroup=null}save();render();if(main)scrollTo(0,0);try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}}
 let _swipeIn='';
-{let sx=0,sy=0,st=0,lock=0,dx=0,el=null,cur=-1,W=1,calSwipe=false;
+{let sx=0,sy=0,st=0,lock=0,dx=0,el=null,cur=-1,W=1,calSwipe=false,dog=0;
+ const abandon=()=>{if(st&&lock===1)reset(true);st=0;lock=0};
  const NO='input,textarea,select,.goals-row,[data-noswipe]';
  const setNav=(from,to,p)=>{const nav=$('#nav'),ind=nav&&nav.querySelector('.tabind');if(!ind)return;const bs=[...nav.querySelectorAll('button')],a=bs.find(b=>b.dataset.tab===PAGES[from][0]),b=to>=0&&PAGES[to]?bs.find(x=>x.dataset.tab===PAGES[to][0]):null;if(!a)return;
-   const tx=b&&b!==a?a.offsetLeft+(b.offsetLeft-a.offsetLeft)*p:a.offsetLeft,w=b&&b!==a?a.offsetWidth+(b.offsetWidth-a.offsetWidth)*p:a.offsetWidth;ind.style.transition='none';ind.style.width=w+'px';ind.style.transform=`translate(${tx}px,${a.offsetTop}px)`};
+   const ia=bs.indexOf(a),ib=b?bs.indexOf(b):ia;ind.style.transition='none';ind.style.transform=`translateX(${(ia+(ib-ia)*p)*100}%)`};
  const reset=(anim)=>{['#app .view','#swipe'].forEach(q=>{const x=$(q);if(!x)return;x.style.transition=anim?'transform .42s cubic-bezier(.2,1.2,.35,1),opacity .3s':'';x.style.transform='';x.style.opacity='';if(anim)setTimeout(()=>{x.style.transition=''},450)});const ind=$('#nav .tabind');if(ind){ind.style.transition='';glideNav()}};
  document.addEventListener('touchstart',e=>{lock=0;st=0;dx=0;if(document.body.classList.contains('sheet')||!S.onboarded||e.touches.length>1)return;const t=e.touches[0];
-   if(e.target.closest(NO))return;if(!BI.standalone()&&(t.clientX<22||t.clientX>innerWidth-22))return; // leave Safari's own back-swipe alone
+   reset(false);if(e.target.closest(NO))return;if(t.clientX<26||t.clientX>innerWidth-26)return; // leave the phone's own edge "back" gesture alone
    calSwipe=false;sx=t.clientX;sy=t.clientY;st=performance.now();cur=pageNow();W=innerWidth},{passive:true});
  document.addEventListener('touchmove',e=>{if(!st||cur<0)return;const t=e.touches[0],mx=t.clientX-sx,my=t.clientY-sy;
    if(!lock){if(Math.abs(mx)<9&&Math.abs(my)<9)return;lock=Math.abs(mx)>Math.abs(my)*1.25?1:2}
-   if(lock!==1)return;e.preventDefault();if(calSwipe||calm())return;dx=mx;
+   if(lock!==1)return;e.preventDefault();clearTimeout(dog);dog=setTimeout(abandon,1200);if(calSwipe||calm())return;dx=mx;
    const to=cur+(dx<0?1:-1),edge=!PAGES[to],within=PAGES[cur][0]==='subs'&&PAGES[to]&&PAGES[to][0]==='subs';
    const d=edge?dx*.28:dx,p=Math.min(1,Math.abs(d)/W);el=within?$('#swipe'):$('#app .view');
    const other=within?$('#app .view'):$('#swipe');if(other&&other!==el){other.style.transform='';other.style.opacity=''}
-   if(el){el.style.animation='none';el.style.transition='none';el.style.transform=`translateX(${d}px) scale(${1-.05*p}) rotateY(${(d<0?1:-1)*p*7}deg)`;el.style.opacity=String(1-.35*p)}
+   if(el){el.style.animation='none';el.style.transition='none';el.style.transform=`translateX(${d}px) scale(${1-.04*p}) rotateY(${(d<0?1:-1)*p*3}deg)`;el.style.opacity=String(1-.35*p)}
    if(!edge)setNav(cur,to,p)},{passive:false});
- document.addEventListener('touchend',e=>{if(!st||lock!==1){st=0;return}const t=e.changedTouches[0],mx=t.clientX-sx,v=Math.abs(mx)/Math.max(1,performance.now()-st);st=0;
+ document.addEventListener('touchend',e=>{clearTimeout(dog);if(!st||lock!==1){st=0;return}const t=e.changedTouches[0],mx=t.clientX-sx,v=Math.abs(mx)/Math.max(1,performance.now()-st);st=0;
    if(calSwipe){if(Math.abs(mx)>50){calOff=Math.max(-12,Math.min(12,calOff+(mx<0?1:-1)));calDay=null;render()}return}
    const to=cur+(mx<0?1:-1),go=PAGES[to]&&(Math.abs(mx)>W*.24||(v>.45&&Math.abs(mx)>40));
    if(!go){reset(true);return}
-   const x=el||$('#app .view');if(x&&!calm()){x.style.animation='none';x.style.transition='transform .2s cubic-bezier(.4,0,1,1),opacity .2s';x.style.transform=`translateX(${mx<0?-W*.55:W*.55}px) scale(.94) rotateY(${mx<0?9:-9}deg)`;x.style.opacity='0'}
+   const x=el||$('#app .view');if(x&&!calm()){x.style.animation='none';x.style.transition='transform .2s cubic-bezier(.4,0,1,1),opacity .2s';x.style.transform=`translateX(${mx<0?-W*.55:W*.55}px) scale(.95) rotateY(${mx<0?4:-4}deg)`;x.style.opacity='0'}
    setTimeout(()=>{goPage(to,mx<0?'dr':'dl');const ind=$('#nav .tabind');if(ind)ind.style.transition=''},calm()?0:150)},{passive:true});
- document.addEventListener('touchcancel',()=>{if(st&&lock===1)reset(true);st=0},{passive:true});
+ document.addEventListener('touchcancel',()=>{clearTimeout(dog);abandon()},{passive:true});
+ ['blur','pagehide'].forEach(ev=>addEventListener(ev,()=>{clearTimeout(dog);abandon();reset(false)}));document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(dog);abandon();reset(false)}});
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-bi]');if(!b)return;
   if(b.dataset.bi==='prompt'&&deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;deferredInstall=null;closeSheet();if(r&&r.outcome==='accepted'){S.hideInstall=true;save();toast('🎉 Added to your home screen')}render()}

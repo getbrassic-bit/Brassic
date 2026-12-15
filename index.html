@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brassic: your money, sorted</title>
-<meta name="claude:search" content="Landing page for Brassic, a free phone money app for young adults in the UK. Shows app screenshots and features for safe-to-spend until payday, tracking subscriptions, splitting bills with housemates, a quick restaurant bill splitter and savings goals, a free vs Pro price comparison and FAQs. Dark charcoal and lime green style.">
-<meta name="description" content="Know what's safe to spend until payday, track your subscriptions, split bills with housemates and save for the stuff you actually want. Free, with no subscription. No bank login. Nothing leaves your phone.">
+<meta name="claude:search" content="Landing page for Brassic, a free, private phone money app for young adults in the UK. It scans a bank statement on your phone to find bills, subscriptions and pay, shows what is safe to spend until payday, has a bills calendar, Price watch for price rises, bill splitting with housemates and savings goals. Free vs Pro pricing (£3.99 once, no subscription) and FAQs. Dark charcoal and lime green style.">
+<meta name="description" content="Scan a bank statement and Brassic finds every bill and subscription in seconds, then shows what's safe to spend until payday. Free, no subscription, no bank login. Nothing leaves your phone.">
 <meta name="theme-color" content="#0d0d12">
 <meta property="og:title" content="Brassic: your money, sorted">
-<meta property="og:description" content="Know what's safe to spend until payday, see what your subscriptions really cost, split bills without the awkward chats, and smash your savings goals. Free, no subscription, no bank login.">
+<meta property="og:description" content="Find every bill and subscription in seconds, see what's safe to spend until payday, and catch sneaky price rises. Free, no subscription, and nothing leaves your phone.">
 <meta property="og:image" content="https://getbrassic.co.uk/og.png">
 <meta property="og:url" content="https://getbrassic.co.uk/">
 <meta property="og:type" content="website">
@@ -76,14 +76,14 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
   <section class="hero">
     <div>
       <h1>Your money,<br><em>sorted.</em></h1>
-      <p class="lead">Know exactly what's <b>safe to spend</b> until payday, see what your subscriptions really cost, and split bills with your housemates without the awkward chats.</p>
+      <p class="lead">Scan a bank statement and Brassic finds every <b>bill, subscription and payday</b> in seconds. Then it tells you exactly what's <b>safe to spend</b> until payday. All on your phone. Nothing uploaded, ever.</p>
       <div class="cta"><a class="btn" href="app.html">Start free, no sign-up →</a><a class="btn ghost" href="#how">See how it works</a></div>
-      <div class="trust"><span>No subscription, ever</span><span>No bank login</span><span>No ads</span><span>Works offline</span></div>
+      <div class="trust"><span>No subscription, ever</span><span>Nothing leaves your phone</span><span>No bank login</span><span>No ads</span></div>
     </div>
     <div class="phones" aria-hidden="true">
       <div class="blob"></div>
-      <div class="phone p2"><img src="shot-spend.jpg" alt="" width="585" height="1266"></div>
-      <div class="phone p1"><img src="shot-home.jpg" alt="" width="585" height="1266"></div>
+      <div class="phone p2"><img src="shot-bills.jpg" alt="" width="585" height="1266"></div>
+      <div class="phone p1"><img src="shot-spend.jpg" alt="" width="585" height="1266"></div>
     </div>
   </section>
 </header>
@@ -99,8 +99,31 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
 <section class="band">
   <div class="wrap">
     <div><div class="big">£886</div><p>That's what six everyday subscriptions add up to in a year, in our example below. Netflix, Spotify, the gym, Game Pass, Prime, iCloud. It adds up quietly.</p></div>
-    <div><h2>Brassic shows you the yearly number, so you can decide what's worth it.</h2></div>
+    <div><h2>Brassic finds them for you and shows the yearly number, so you can decide what's worth it.</h2></div>
   </div>
+</section>
+
+<style>
+.steps{padding-top:80px}
+.steps h2{font-size:clamp(32px,4.6vw,50px);font-weight:900;margin-bottom:10px}
+.steps .sub{color:var(--mute);font-size:18px;margin:0 0 34px}
+.stepgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px}
+.step .n{width:40px;height:40px;border-radius:50%;background:var(--acc);color:var(--ink);display:grid;place-items:center;font-weight:900;font-size:18px;margin-bottom:16px}
+.step h3{font-size:22px;font-weight:900;margin-bottom:8px}
+.step p{color:var(--mute);margin:0}
+.steps .alt{color:var(--mute);margin:18px 0 0;font-size:16px}
+@media(max-width:760px){.stepgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="steps wrap">
+  <h2>Set up in under a minute.</h2>
+  <p class="sub">No sign-up. No bank login. No typing in every bill.</p>
+  <div class="stepgrid">
+    <div class="step"><div class="n">1</div><h3>📄 Grab a statement</h3><p>Download a PDF or CSV statement from your banking app or website. Two or three months is ideal.</p></div>
+    <div class="step"><div class="n">2</div><h3>🔍 Brassic finds it all</h3><p>Your bills, subscriptions and pay, spotted in seconds. It's read on your phone, then forgotten. Never uploaded.</p></div>
+    <div class="step"><div class="n">3</div><h3>💷 Know what's safe</h3><p>Tick what to keep, and Brassic shows what you can spend each day until payday.</p></div>
+  </div>
+  <p class="alt">Rather do it yourself? Add anything by hand in a couple of taps.</p>
 </section>
 
 <style>
@@ -124,35 +147,67 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
   <h2 class="sec">Everything that makes money less stressful.</h2>
   <div>
     <div class="feat">
-      <div><span class="tag" style="background:rgba(198,244,50,.15);color:var(--acc)">💷 Safe to spend</span><h3>"Can I afford this?" Answered.</h3>
-      <p>Add your pay and the day it lands. Brassic takes off your subs, your share of the rent and bills and your goal savings, then shows your spending money for the month, and what you can spend each day until payday.</p>
-      <ul><li>One clear number: £ a day until payday</li><li>Your whole month at a glance: in, bills, spent, left</li><li>Log spending in two taps, and the number keeps up</li><li>Your share of meals out and shared shops counts automatically</li><li>Add a student loan or side job too</li></ul></div>
-      <div class="shot s2"><img src="shot-spend.jpg" alt="Brassic safe to spend screen showing a daily amount until payday" width="585" height="1266"></div>
+      <div><span class="tag" style="background:rgba(198,244,50,.15);color:var(--acc)">🔍 Statement scan · New</span><h3>Find every bill in seconds.</h3>
+      <p>Pick a PDF or CSV statement and Brassic spots everything that repeats: rent, credit cards, car insurance, phone contracts, Netflix, the gym. It finds your pay too. Tick what you want, and you're set up.</p>
+      <ul><li>Works with PDF and CSV statements from UK banks</li><li>Finds your pay, even when the name changes each month</li><li>Spots credit cards and bills that change amount</li><li>Missed one? See every other payment and tick it in</li><li>Read on your phone. Never uploaded, never saved</li></ul></div>
+      <div class="shot s2"><img src="shot-scan.jpg" alt="Brassic statement scan results showing pay found and regular payments ticked" width="585" height="1266" loading="lazy"></div>
     </div>
     <div class="feat">
-      <div><span class="tag" style="background:rgba(255,107,91,.15);color:var(--coral)">📅 Bills & subs</span><h3>Know what's leaving your account.</h3>
-      <p>Add your bills and subscriptions in seconds: credit cards, car insurance, phone contracts, Netflix, the gym. Brassic shows what's due before payday, what each one costs you a year, and what you could save by cancelling a sub.</p>
-      <ul><li>Quick-add bills like your credit card, car insurance and council tax</li><li>Quick-add Netflix, Spotify, Game Pass and more</li><li>Flag the ones you're thinking of cutting</li><li>Put every renewal in your phone's calendar, with a reminder the day before</li></ul></div>
-      <div class="shot s1"><img src="shot-subs.jpg" alt="Brassic subscriptions screen showing yearly costs" width="585" height="1266"></div>
+      <div><span class="tag" style="background:rgba(198,244,50,.15);color:var(--acc)">💷 Safe to spend</span><h3>"Can I afford this?" Answered.</h3>
+      <p>Brassic takes your pay, subtracts your bills, subscriptions, your share of the rent and your goal savings, then shows your spending money for the month and what you can spend each day until payday.</p>
+      <ul><li>One clear number: £ a day until payday</li><li>Your whole month at a glance: in, bills, spent, left</li><li>Log spending in two taps, and the number keeps up</li><li>Your share of meals out and shared shops counts automatically</li><li>Add a student loan or side job too</li></ul></div>
+      <div class="shot s2"><img src="shot-spend.jpg" alt="Brassic safe to spend screen showing a daily amount until payday" width="585" height="1266" loading="lazy"></div>
+    </div>
+    <div class="feat">
+      <div><span class="tag" style="background:rgba(255,107,91,.15);color:var(--coral)">📅 Bills & subs</span><h3>See what's really leaving your account.</h3>
+      <p>Every bill and subscription in one place, with what it costs you a month and a year in big, honest numbers. Flag the subs you're thinking of cutting and see what you'd save.</p>
+      <ul><li>Credit cards, car insurance, council tax, phone contracts</li><li>Netflix, Spotify, Game Pass, the gym and more</li><li>The yearly cost of everything, in pints and gig tickets</li><li>Flag the ones you're thinking of cutting</li></ul></div>
+      <div class="shot s1"><img src="shot-bills.jpg" alt="Brassic bills screen showing monthly bills total and list" width="585" height="1266" loading="lazy"></div>
+    </div>
+    <div class="feat">
+      <div><span class="tag" style="background:rgba(139,124,255,.18);color:var(--vio)">🗓️ Calendar</span><h3>No nasty surprises before payday.</h3>
+      <p>A month view of everything going out, including your share of house bills. Brassic tells you how much leaves your account between now and payday, so you can see a tight week coming.</p>
+      <ul><li>Every bill, sub and split payment on one calendar</li><li>"£190 goes out before payday" at a glance</li><li>Payday marked, so you know how long to stretch it</li><li>Add every payment to your phone's calendar, with a reminder the day before</li></ul></div>
+      <div class="shot s3"><img src="shot-cal.jpg" alt="Brassic calendar of bills and subscriptions with payday marked" width="585" height="1266" loading="lazy"></div>
+    </div>
+    <div class="feat">
+      <div><span class="tag" style="background:rgba(139,124,255,.18);color:var(--vio)">📈 Price watch · Pro</span><h3>Catch sneaky price rises.</h3>
+      <p>Scan a new statement each month and Brassic compares it with last time. It flags prices that went up, subs you meant to cancel but are still paying, and payments that have stopped.</p>
+      <ul><li>"Netflix went up £2 a month" spotted straight away</li><li>"Still paying Spotify", even though you marked it to cancel</li><li>Update your amounts in one tap</li><li>Price history for every bill, plus a monthly check-up nudge</li></ul></div>
+      <div class="shot s3"><img src="shot-pw.jpg" alt="Brassic Price watch showing Netflix price rise and a subscription still being paid" width="585" height="1266" loading="lazy"></div>
     </div>
     <div class="feat">
       <div><span class="tag" style="background:rgba(198,244,50,.15);color:var(--acc)">🧾 Split bills</span><h3>No more "who owes who?"</h3>
       <p>One group for the whole house: rent, bills, wifi, the big shop, takeaways. Brassic works out the fewest payments to square everyone up, and repeating bills add themselves every month.</p>
       <ul><li>Rent and bills repeat automatically</li><li>Tap a housemate to see exactly what they owe, bill by bill</li><li>Mark single bills as paid, or settle everything at once</li><li>Send anyone their share in one tap. Your mates don't need the app</li></ul></div>
-      <div class="shot s3"><img src="shot-person.jpg" alt="Brassic breakdown of what one housemate owes, bill by bill" width="585" height="1266"></div>
+      <div class="shot s2"><img src="shot-person.jpg" alt="Brassic breakdown of what one housemate owes, bill by bill" width="585" height="1266" loading="lazy"></div>
     </div>
-    <div class="feat">
-      <div><span class="tag" style="background:rgba(255,107,91,.15);color:var(--coral)">🍽️ Quick bill split</span><h3>Out for dinner? Sorted in seconds.</h3>
-      <p>Pop in the bill, add service, choose how many of you there are. Covering someone's birthday meal? Add their name and Brassic does the maths, then keeps track of who's paid you back.</p>
-      <ul><li>10%, 12.5% or 15% service in one tap</li><li>Cover a mate without the mental maths</li><li>Save it to track who's paid you back</li><li>Share the split straight to the group chat</li></ul></div>
-      <div class="shot s1"><img src="shot-meal.jpg" alt="Brassic quick bill split calculator" width="585" height="1266"></div>
-    </div>
-    <div class="feat">
-      <div><span class="tag" style="background:rgba(139,124,255,.18);color:var(--vio)">🎯 Goals</span><h3>Save for the stuff you actually want.</h3>
-      <p>Festival tickets, a new laptop, a trip, a safety net. Set a target and a date, and Brassic tells you how much to put away each week.</p>
-      <ul><li>Progress rings that feel good to fill</li><li>Shareable progress cards for your story</li><li>A nudge when cutting a sub would speed things up</li></ul></div>
-      <div class="shot s3"><img src="shot-goals.jpg" alt="Brassic savings goals with progress rings" width="585" height="1266"></div>
-    </div>
+  </div>
+</section>
+
+<style>
+.more{padding-bottom:90px}
+.more h2{font-size:clamp(30px,4.4vw,46px);font-weight:900;margin-bottom:28px}
+.moregrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.mcard .e{font-size:30px;margin-bottom:10px}
+.mcard h3{font-size:19px;font-weight:900;margin-bottom:6px}
+.mcard p{color:var(--mute);margin:0;font-size:16px}
+.thumbs{display:flex;gap:14px;justify-content:center;margin:0 0 34px;flex-wrap:wrap}
+.thumbs img{width:min(210px,40vw);height:auto;border-radius:28px;border:6px solid #23232e;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+@media(max-width:860px){.moregrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.moregrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="more wrap">
+  <h2>Plus all the little things.</h2>
+  <div class="thumbs"><img src="shot-meal.jpg" alt="Brassic quick bill split for a meal out" width="585" height="1266" loading="lazy"><img src="shot-goals.jpg" alt="Brassic savings goals with progress rings" width="585" height="1266" loading="lazy"></div>
+  <div class="moregrid">
+    <div class="mcard"><div class="e">🍽️</div><h3>Quick bill split</h3><p>Out for dinner? Add the bill and service, cover a mate's birthday meal, and track who's paid you back.</p></div>
+    <div class="mcard"><div class="e">🎯</div><h3>Savings goals</h3><p>Festival tickets, a laptop, a safety net. Brassic tells you how much to put away each week.</p></div>
+    <div class="mcard"><div class="e">📲</div><h3>Works like an app</h3><p>Add it to your home screen. Opens full screen, fast, and works offline.</p></div>
+    <div class="mcard"><div class="e">📊</div><h3>Export to Excel</h3><p>Everything in a tidy spreadsheet for Excel or Google Sheets. <b>Pro</b></p></div>
+    <div class="mcard"><div class="e">🎨</div><h3>Colour themes</h3><p>Make it yours with a different accent colour. <b>Pro</b></p></div>
+    <div class="mcard"><div class="e">💾</div><h3>Backup and restore</h3><p>Save a backup file and move to a new phone whenever you like.</p></div>
   </div>
 </section>
 
@@ -162,12 +217,24 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
 .private h2{font-size:clamp(32px,4.6vw,50px);font-weight:900}
 .private p{color:#c9c6ee;font-size:18px;margin:0}
 .lock{font-size:64px;margin-bottom:14px}
-@media(max-width:760px){.private .wrap{grid-template-columns:minmax(0,1fr)}}
+.private .lead2{margin-top:16px}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pitem{background:rgba(255,255,255,.04);border:1px solid #2f2c5c;border-radius:20px;padding:18px 20px}
+.pitem b{display:block;font-size:17px;margin-bottom:4px;color:#fff}
+.pitem span{color:#c9c6ee;font-size:15.5px;line-height:1.5}
+@media(max-width:760px){.private .wrap{grid-template-columns:minmax(0,1fr)}.pgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="private">
+<section class="private" id="privacy">
   <div class="wrap">
-    <div><div class="lock">🔒</div><h2>Your money stuff never leaves your phone.</h2></div>
-    <p>No account. No bank login. No tracking. Everything you add is stored on your own device, and we never see it. Back it up whenever you like, and delete it all with one tap.</p>
+    <div><div class="lock">🔒</div><h2>Your money stuff never leaves your phone.</h2><p class="lead2">Most money apps want your bank login and your data. Brassic wants neither. Everything lives on your own device, and we never see it. We can't sell your data because we never have it.</p></div>
+    <div class="pgrid">
+      <div class="pitem"><b>🙅 No account</b><span>No email, no password, no sign-up. Just open it.</span></div>
+      <div class="pitem"><b>🏦 No bank login</b><span>Brassic never connects to your bank. You choose what goes in.</span></div>
+      <div class="pitem"><b>📄 Statements stay put</b><span>A scanned statement is read on your phone, then forgotten. It's never uploaded or saved. Only what you tick is kept.</span></div>
+      <div class="pitem"><b>🚫 No ads, no tracking</b><span>No adverts, no trackers, nothing sold. Ever.</span></div>
+      <div class="pitem"><b>🗑️ You're in control</b><span>Back up, export, or delete everything with one tap.</span></div>
+      <div class="pitem"><b>💳 Safe checkout</b><span>If you buy Pro, payment is handled by Stripe. We never see your card.</span></div>
+    </div>
   </div>
 </section>
 
@@ -215,12 +282,16 @@ details p{color:var(--mute);margin:12px 0 0}
 <section class="faq wrap" id="faq">
   <h2>Questions</h2>
   <details><summary>Do I need to download it from an app store?</summary><p>No. Open Brassic in your phone's browser, then add it to your home screen. On Android, tap the ⋮ menu and choose "Install app" or "Add to Home screen". On iPhone, tap Share, then "Add to Home Screen". It opens full screen and works offline, just like a normal app.</p></details>
-  <details><summary>How does "Safe to spend" work?</summary><p>Add your take-home pay and the day it arrives (plus any other regular money, like a student loan). Each month Brassic takes off your bills, subscriptions, your share of house bills, savings for your goals and an optional safety buffer. That's your spending money. Log what you spend (your share of meals and shops in Split counts automatically) and Brassic shows what's left this month, and how much you can spend each day until payday.</p></details>
-  <details><summary>Does Brassic connect to my bank?</summary><p>No, never. You add things yourself in a few taps. Your money data is not shared with anyone, and we can't see it.</p></details>
-  <details><summary>What happens if I change phones?</summary><p>Go to Settings, then Backup, to save a file. On your new phone, open Brassic and use Restore. Because your data lives only on your device, back up before you switch.</p></details>
+  <details><summary>How does the statement scan work?</summary><p>Download a statement from your bank as a PDF or CSV file (two or three months works best). In Brassic, go to Bills, tap 🔍 and pick the file. Brassic reads it on your phone, finds the payments that repeat and your pay, and you tick what you want to keep. Free adds 5 at a time. Pro adds everything in one tap.</p></details>
+  <details><summary>Is it safe to scan my bank statement?</summary><p>Yes. The file is read by your phone, inside Brassic, and is never sent anywhere. Brassic has no server that receives your data. Once you've ticked what you want, the statement is forgotten, and only those items are saved, on your phone.</p></details>
+  <details><summary>Which banks does it work with?</summary><p>Brassic reads PDF and CSV statements and is built for the layouts used by the big UK banks, including Lloyds, NatWest, Barclays, HSBC, Nationwide, Monzo, Starling and Revolut. If your statement doesn't read properly, tap "Show layout to send us". It shows how the file is laid out with every name and number blanked out, so we can add your bank. Scanned or photographed statements can't be read.</p></details>
+  <details><summary>Does Brassic connect to my bank?</summary><p>No, never. You either scan a statement you've downloaded yourself or add things by hand. Your money data is not shared with anyone, and we can't see it.</p></details>
+  <details><summary>How does "Safe to spend" work?</summary><p>Add your take-home pay and the day it arrives (plus any other regular money, like a student loan), or let the statement scan find it. Each month Brassic takes off your bills, subscriptions, your share of house bills, savings for your goals and an optional safety buffer. That's your spending money. Log what you spend (your share of meals and shops in Split counts automatically) and Brassic shows what's left this month, and how much you can spend each day until payday.</p></details>
+  <details><summary>What is Price watch?</summary><p>A Pro feature. When you scan a new statement, Brassic compares it with the bills and subs you already have. It flags price rises (like Netflix going up), subscriptions you marked to cancel but are still paying, and payments that have stopped, then updates your amounts in one tap. Scanning once a month is a good habit, and Brassic gives you a nudge.</p></details>
   <details><summary>Do my housemates need the app to split bills?</summary><p>No. You add the group and expenses, then tap Share to send a clear "who owes who" message to your group chat.</p></details>
+  <details><summary>What happens if I change phones?</summary><p>Go to Settings, then Backup, to save a file. On your new phone, open Brassic and use Restore. Because your data lives only on your device, back up before you switch.</p></details>
   <details><summary>Is there a subscription?</summary><p>No. Brassic is free to use, with no card details needed. Pro is a single £3.99 payment and you keep it forever. There's no monthly fee and no free trial that quietly turns into a charge. An app that helps you cut subscriptions shouldn't be one.</p></details>
-  <details><summary>How does Pro work?</summary><p>Pay £3.99 once through our secure checkout and you're taken straight back to Brassic with Pro unlocked. It works on up to 3 of your phones. No subscription, ever. Any problems, email getbrassic@gmail.com and we'll sort it.</p></details>
+  <details><summary>How does Pro work?</summary><p>Pay £3.99 once through our secure Stripe checkout and you're taken straight back to Brassic with Pro unlocked. No subscription, ever. Any problems, email getbrassic@gmail.com and we'll sort it.</p></details>
   <details><summary>Is this financial advice?</summary><p>No. Brassic is a tool to help you keep track of your own money. It doesn't give financial advice.</p></details>
 </section>
 
@@ -233,7 +304,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a{color:var(--mute)}
 </style>
 <section class="final">
-  <h2>Know what's safe to spend.<br>Stop wondering where it all went.</h2>
+  <h2>Find every bill in seconds.<br>Know what's safe to spend.</h2>
   <a class="btn" href="app.html">Open Brassic, it's free →</a>
 </section>
 <footer><div class="wrap"><span>© 2026 Brassic · Made in the UK 🇬🇧</span><span><a href="privacy.html">Privacy</a> · <a href="mailto:getbrassic@gmail.com">getbrassic@gmail.com</a></span></div></footer>

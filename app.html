@@ -227,7 +227,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.20.5'
+  VERSION:'1.20.6'
 };
 /* ============================================================ */
 
@@ -1037,14 +1037,20 @@ function installSheet(){openSheet(`<h3>📲 Add Brassic to your home screen</h3>
 /* statement scan screens: the file is read in memory only and never saved or sent */
 let scanRes=null;
 let PDFJS=null,lastPdf=null,pdfStage='',pdfErr='';
+// Safari (even iOS 26) can't loop over a ReadableStream with "for await", which the PDF reader relies on. Teach it how.
+function patchStreams(){if(typeof ReadableStream==='undefined'||ReadableStream.prototype[Symbol.asyncIterator])return;
+  const it=function(){const r=this.getReader();let done=false;return {next(){return r.read().then(x=>{if(x.done){done=true;try{r.releaseLock()}catch(e){}}return x})},return(v){if(!done){try{r.cancel()}catch(e){}try{r.releaseLock()}catch(e){}}return Promise.resolve({done:true,value:v})},[Symbol.asyncIterator](){return this}}};
+  ReadableStream.prototype[Symbol.asyncIterator]=it;if(!ReadableStream.prototype.values)ReadableStream.prototype.values=it}
+// read a page's text step by step, which works in every browser
+async function pageText(pg){if(typeof pg.streamTextContent==='function'){const rd=pg.streamTextContent().getReader(),items=[];for(;;){const {done,value}=await rd.read();if(done)break;if(value&&value.items)for(const t of value.items)items.push(t)}return {items}}return pg.getTextContent()}
 async function readPdf(f,safe){
-  pdfStage='loading the PDF reader';
+  pdfStage='loading the PDF reader';patchStreams();
   if(!PDFJS){try{PDFJS=await import(new URL('pdf/pdf.min.mjs',location.href).href);PDFJS.GlobalWorkerOptions.workerSrc=new URL('pdf/pdf.worker.min.mjs',location.href).href}catch(e){PDFJS=null;const x=new Error(e&&e.message||String(e));x.loadFail=true;throw x}}
   pdfStage='reading the file';const buf=new Uint8Array(await f.arrayBuffer());
   pdfStage='opening the PDF';
   const opts={data:buf,isEvalSupported:false,verbosity:0};if(safe)Object.assign(opts,{disableFontFace:true,useSystemFonts:false,disableRange:true,disableStream:true,disableAutoFetch:true,stopAtErrors:false});
   const task=PDFJS.getDocument(opts),doc=await task.promise;const P=[];
-  try{for(let i=1;i<=Math.min(doc.numPages,40);i++){pdfStage='reading page '+i+' of '+doc.numPages;const pg=await doc.getPage(i);const tc=await pg.getTextContent();P.push(tc.items.filter(t=>'str' in t).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:Math.hypot(t.transform[2],t.transform[3])})))}}finally{try{task.destroy()}catch(e){}}
+  try{for(let i=1;i<=Math.min(doc.numPages,40);i++){pdfStage='reading page '+i+' of '+doc.numPages;const pg=await doc.getPage(i);const tc=await pageText(pg);P.push(tc.items.filter(t=>'str' in t).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:Math.hypot(t.transform[2],t.transform[3])})))}}finally{try{task.destroy()}catch(e){}}
   return P}
 // try normally, then once more with safer settings for fussy phones and PDFs
 async function readPdfAny(f){try{return await readPdf(f,false)}catch(e){if(e&&(e.name==='PasswordException'||e.loadFail))throw e;pdfErr=(e&&(e.name||'Error'))+': '+(e&&e.message||e);return await readPdf(f,true)}}

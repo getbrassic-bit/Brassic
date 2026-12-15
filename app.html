@@ -144,11 +144,6 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .scanrow select.inp{width:auto;padding:6px 10px;font-size:13px}
 .scanrow.dupe{opacity:.55}
 .loadbar{height:6px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:18px}.loadbar span{display:block;height:100%;width:40%;background:var(--acc);border-radius:9px;animation:lb 1.1s ease-in-out infinite alternate}@keyframes lb{from{margin-left:0}to{margin-left:60%}}
-.pw{background:linear-gradient(160deg,#2a2350,#1d1d2b);border:1px solid #3d3470;border-radius:20px;padding:14px 16px;margin-top:14px}.pwh{font-weight:900;font-size:17px}.pw .inrow{border-color:#3d3470}
-.pwblur{filter:blur(4px);opacity:.7;margin-top:8px;line-height:1.8;user-select:none}
-.upnudge{margin-top:12px;border:1px dashed #3d3470;border-radius:16px;padding:12px 14px;font-size:14.5px;line-height:1.45;color:var(--mute)}.upnudge b{color:var(--text)}.upnudge .btn{margin-top:10px;padding:11px;font-size:15px;color:var(--vio)}
-.sumline{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.sumline:last-child{border:0}.sumline .se{font-size:24px;width:30px;text-align:center}.sumline>b{white-space:nowrap;font-size:17px}
-.splitnote{margin-top:8px;font-size:13.5px;line-height:1.45;color:var(--mute);background:var(--card2);border-radius:12px;padding:8px 10px}
 .more{margin-top:14px;background:var(--card);border-radius:18px;padding:12px 14px}.more summary{font-weight:800;cursor:pointer;list-style:none}.more summary::-webkit-details-marker{display:none}
 .inrow{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.inrow:last-child{border:0}.inrow input{width:22px;height:22px;accent-color:var(--acc);flex:none}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
@@ -164,8 +159,6 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .calkey{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:12px;font-size:12px;color:var(--mute);font-weight:700}
 .calkey i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
 .catpick{display:flex;flex-wrap:wrap;gap:6px}
-.where{padding:16px 18px}.wtop{margin:0 0 10px;font-size:15px}.wbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--card2);margin-bottom:8px}.wbar i{display:block;height:100%}
-.wrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.wrow:last-child{border:0}.wrow b{min-width:72px;text-align:right}.wdot{width:10px;height:10px;border-radius:50%;flex:none}
 .catpick input{display:none}
 .catpick span{display:inline-block;padding:8px 11px;border-radius:99px;background:var(--card2);font-size:13.5px;font-weight:600;border:2px solid transparent;cursor:pointer}
 .catpick input:checked+span{border-color:var(--acc);background:rgba(198,244,50,.1)}
@@ -179,7 +172,6 @@ form:not(:has([name=repeat]:checked)) .repopts{display:none}
 form:has([name=repeat]:checked) .oneoff{display:none}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,-250%);background:var(--text);color:var(--ink);padding:12px 18px;border-radius:99px;font-weight:700;font-size:14px;transition:transform .25s;z-index:20;white-space:nowrap}
 #toast.on{transform:translate(-50%,0)}
-#toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px}#toast .undo{background:var(--ink);color:var(--acc);border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
 .onb{min-height:calc(100dvh - 40px);display:flex;flex-direction:column;justify-content:center}
 .onb .mark{width:76px;height:76px;border-radius:24px;background:var(--acc);color:var(--ink);display:grid;place-items:center;font-size:40px;font-weight:900;margin-bottom:22px;transform:rotate(-6deg)}
 .onb h1{font-size:44px;line-height:1.02;letter-spacing:-2px}
@@ -227,7 +219,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.20.3'
+  VERSION:'1.16.1'
 };
 /* ============================================================ */
 
@@ -356,7 +348,7 @@ const SCAN=(()=>{
     const tx=[];for(let i=start;i<rows.length;i++){const r=rows[i];const d=pdate(r[c.date]);if(!d)continue;
       let a=null;if(c.out>=0||c.inn>=0){const o=c.out>=0?pamt(r[c.out]):null,n=c.inn>=0?pamt(r[c.inn]):null;if(o)a=-Math.abs(o);else if(n)a=Math.abs(n)}
       if(a==null&&c.amount>=0)a=pamt(r[c.amount]);if(a==null||a===0)continue;
-      const desc=[c.desc>=0?r[c.desc]:'',c.desc2>=0?r[c.desc2]:''].map(x=>String(x).replace(/^'+/,'').trim()).filter(Boolean).join(' ');
+      const desc=[c.desc>=0?r[c.desc]:'',c.desc2>=0?r[c.desc2]:''].filter(Boolean).join(' ');
       tx.push({date:d,desc:desc||'Unknown',type:c.type>=0?r[c.type]:'',amt:a})}
     return {tx,err:tx.length?null:'none'}}
   // known merchants: [regex, display name, kind, emoji, category]
@@ -470,8 +462,7 @@ const SCAN=(()=>{
         day:p&&p.cycle==='monthly'?p.day:+last.date.slice(8,10),last:last.date,cycle:p?p.cycle:null,likely:k==='\u0000pay',day:k==='\u0000pay'&&pay?pay.day:(p&&p.cycle==='monthly'?p.day:+last.date.slice(8,10))}})
       .sort((a,b)=>(b.likely-a.likely)||b.total-a.total).slice(0,15);
     if(pay)delete pay.items;
-    const seen=Object.values(groups).map(g=>((g.known?g.known[1]+' ':'')+g.items.map(t=>t.desc).join(' ')).toLowerCase());
-    return {found,other,pay,incoming,seen,from,to,count:tx.length}}
+    return {found,other,pay,incoming,from,to,count:tx.length}}
   function scan(text,todayIso){const rows=parseCSV(text);const r=toTx(rows);if(r.err)return {err:r.err};return detect(r.tx,todayIso)}
   // ---------- PDF statements ----------
   // pages: [[{s:text,x:left,y:baseline,w:width}]] from pdf.js. Rebuilds the transaction table from where text sits on the page.
@@ -586,7 +577,7 @@ function addMonthAnchored(s,anchor){const d=parse(s);d.setDate(1);d.setMonth(d.g
 function rollRecurring(){const t=iso(today());S.groups.forEach(g=>{g.recurring=g.recurring||[];g.recurring.forEach(r=>{let k=0;while(r.next<=t&&k++<120){g.expenses.push({id:uid(),desc:r.desc,amount:r.amount,paidBy:r.paidBy,among:[...r.among],date:r.next,rec:r.id,cat:r.cat||guessCat(r.desc)});r.next=r.cycle==='weekly'?addCycle(r.next,'weekly'):addMonthAnchored(r.next,r.day||parse(r.next).getDate())}})})}
 const recCount=()=>S.groups.reduce((a,g)=>a+(g.recurring||[]).length,0);
 const FREE_RECURRING=1;
-const XCATS=[['rent','🏠','Rent'],['bills','⚡','Bills'],['wifi','📶','Wifi'],['food','🛒','Food shop'],['subs','📺','Subs'],['takeaway','🍕','Takeaway'],['eatout','🍽️','Eating out'],['night','🎉','Night out'],['travel','🚗','Travel'],['house','🧽','House stuff'],['other','🧾','Other']];
+const XCATS=[['rent','🏠','Rent'],['bills','⚡','Bills'],['wifi','📶','Wifi'],['food','🛒','Food shop'],['subs','📺','Subs'],['takeaway','🍕','Takeaway'],['eatout','🍽️','Eating out'],['night','🍻','Night out'],['travel','🚗','Travel'],['house','🧽','House stuff'],['other','🧾','Other']];
 const XCAT=Object.fromEntries(XCATS.map(c=>[c[0],c]));
 const XWORDS={eatout:/dinner|lunch|brunch|restaurant|meal|nando|wagamama|breakfast/i,rent:/rent|landlord|deposit/i,wifi:/wifi|wi-fi|broadband|internet|virgin|bt |sky|fibre/i,subs:/netflix|spotify|disney|prime|subscription|youtube|now tv|apple/i,takeaway:/takeaway|deliveroo|just eat|uber eats|pizza|kebab|chippy|curry|mcdonald|nando/i,food:/tesco|aldi|lidl|asda|sainsbury|morrisons|co-?op|waitrose|m&s|shop|grocer|food/i,night:/pub|drinks|bar|club|pint|night out|cinema/i,travel:/train|uber|taxi|petrol|fuel|bus|parking|flight|travel/i,house:/clean|toilet roll|loo roll|bin|washing|ikea|cleaning|repair/i,bills:/electric|gas|energy|water|council|bill|tv licen|octopus|british gas|edf/i};
 const guessCat=t=>{for(const[k,re]of Object.entries(XWORDS))if(re.test(t))return k;return 'other'};
@@ -627,10 +618,6 @@ function stepBack(iso0,cycle,anchor){const d=parse(iso0);if(cycle==='weekly'){d.
 function stepFwd(iso0,cycle,anchor){return cycle==='monthly'?addMonthAnchored(iso0,anchor||parse(iso0).getDate()):addCycle(iso0,cycle)}
 function occurrences(next,cycle,mStart,mEnd,anchor){const out=[];let d=next,k=0;while(d>=mStart&&k++<60){d=stepBack(d,cycle,anchor)}
   k=0;while(d<mEnd&&k++<120){if(d>=mStart)out.push(d);d=stepFwd(d,cycle,anchor)}return out}
-// one shared figure: everything leaving your account from today until (not including) payday, your share of house bills included
-function outBeforePayday(){const ti=iso(today()),pe=payPeriodEnd(),pd=iso(pe),t=today();let ev=[];
-  for(let y=t.getFullYear(),m=t.getMonth(),k=0;k<3;k++,m++)ev=ev.concat(calEvents(y,m).ev);
-  return {amt:ev.filter(e=>e.date>=ti&&e.date<pd).reduce((a,e)=>a+e.amt,0),pd}}
 function calEvents(y,m){const mStart=iso(new Date(y,m,1)),mEnd=iso(new Date(y,m+1,1)),ev=[];
   S.subs.forEach(x=>occurrences(x.next,x.cycle,mStart,mEnd,parse(x.next).getDate()).forEach(d=>ev.push({date:d,kind:isBill(x)?'bill':'sub',icon:x.emoji,name:x.name,amt:x.amount,vary:x.vary})));
   S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(!r.among.includes(ME))return;const sh=shareOf(r,ME);if(sh<.005)return;
@@ -647,7 +634,7 @@ function calView(){const base=new Date(today().getFullYear(),today().getMonth()+
   const ti=iso(today()),payIso=pays.map(p=>p.date);
   if(!calDay||calDay.slice(0,7)!==iso(base).slice(0,7))calDay=calOff===0?ti:(Object.keys(byDay)[0]||iso(base));
   let h=`<div class="calhead"><button class="iconbtn" data-act="calmove" data-v="-1" aria-label="Previous month">‹</button><div style="text-align:center"><b style="font-size:18px">${base.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</b><div class="muted">${money(tot)} going out</div></div><button class="iconbtn" data-act="calmove" data-v="1" aria-label="Next month">›</button></div>`;
-  if(calOff===0){const ob=outBeforePayday();h+=`<div class="insight" style="margin-top:12px;text-align:center">💸 <b>${money(ob.amt)}</b> goes out between now and payday (${nice(ob.pd)})</div>`}
+  if(calOff===0){const pd=iso(payPeriodEnd()),before=[...ev,...calEvents(y,m+1).ev].filter(e=>e.date>=ti&&e.date<pd).reduce((a,e)=>a+e.amt,0);h+=`<div class="insight" style="margin-top:12px;text-align:center">💸 <b>${money(before)}</b> goes out between now and payday (${nice(pd)})</div>`}
   h+=`<div class="calgrid" id="calgrid">${['M','T','W','T','F','S','S'].map(d=>`<div class="cdow">${d}</div>`).join('')}`;
   const lead=(base.getDay()+6)%7;for(let i=0;i<lead;i++)h+='<div></div>';
   const dim=new Date(y,m+1,0).getDate();
@@ -662,10 +649,7 @@ function calView(){const base=new Date(today().getFullYear(),today().getMonth()+
   return h}
 
 function ring(p,s=64,w=7,c='var(--acc)'){const r=(s-w)/2,C=2*Math.PI*r,o=C*(1-Math.min(1,Math.max(0,p)));return `<svg width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><circle cx="${s/2}" cy="${s/2}" r="${r}" stroke="var(--line)" stroke-width="${w}" fill="none"/><circle cx="${s/2}" cy="${s/2}" r="${r}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 ${s/2} ${s/2})" style="transition:stroke-dashoffset .6s"/></svg>`}
-function toast(m,undo){const t=$('#toast');t.innerHTML=esc(m)+(undo?' <button type="button" class="undo" data-act="undo">Undo</button>':'');t.classList.toggle('act',!!undo);t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>{t.classList.remove('on');t.classList.remove('act');if(undo)_undo=null},undo?6000:2200)}
-let _undo=null;
-// run a change that can be undone: snapshot first, then offer Undo for a few seconds
-function undoable(msg,fn){const snap=JSON.stringify(S),og=openGroup;fn();save();closeSheet();render();_undo={snap,og};toast(msg,true)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
 function setAccent(){document.documentElement.style.setProperty('--acc',S.accent||'#c6f432')}
 const totalMonthly=()=>S.subs.reduce((a,s)=>a+perMonth(s),0);
 const subsMonthly=()=>S.subs.filter(x=>!isBill(x)).reduce((a,s)=>a+perMonth(s),0);
@@ -713,7 +697,6 @@ function vOnboard(){return `<div class="onb fade">
 <h1>Your money,<br><em>sorted.</em></h1>
 <p class="sub" style="margin:12px 0 22px;font-size:16px">Know what you can spend until payday, keep on top of your bills, and split costs with mates without the awkward chats.</p>
 <div class="feat"><b>💷</b>See what you can safely spend until payday</div>
-<div class="feat"><b>🔍</b>Scan a bank statement to find your bills in seconds</div>
 <div class="feat"><b>📅</b>Track your bills and subscriptions</div>
 <div class="feat"><b>🧾</b>Split rent, bills and meals with your mates</div>
 <div class="feat"><b>🎯</b>Save for the stuff you actually want</div>
@@ -729,24 +712,19 @@ home(){
   const m=subsMonthly(),net=myNet();
   const hr=new Date().getHours(),greet=hr<12?'Morning':hr<18?'Afternoon':'Evening';
   const up=S.subs.filter(s=>daysUntil(s.next)<=14).sort((a,b)=>a.next.localeCompare(b.next));
-  const dueBefore=outBeforePayday().amt;
+  const dueBefore=S.subs.filter(s=>parse(s.next)<=pd).reduce((a,s)=>a+s.amount,0);
   let h=`<p class="sub">${greet}${S.name?', '+esc(S.name):''} 👋</p>
   <div class="hero"><div class="lbl">Payday</div><div class="big">${dleft===0?'Today!':dleft}</div><div class="lbl">${dleft===0?'Treat yourself (a bit) 🎉':(dleft===1?'day to go':'days to go')+' · '+pd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
-  <div class="row"><div class="chip">📅 ${money(dueBefore)} goes out before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day to spend'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
+  <div class="row"><div class="chip">📅 ${money(dueBefore)} of bills & subs due before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day to spend'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
   <div class="stats"><button class="stat" data-act="tab" data-v="subs"><span>Subs / year ›</span><b style="color:var(--coral)">${money0(m*12)}</b></button>
   <button class="stat" data-act="tab" data-v="goals"><span>In goals ›</span><b style="color:var(--vio)">${money0(totalSaved())}</b></button>
   <button class="stat" data-act="gosplit"><span>${net<-.005?'You owe':'Owed to you'} ›</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></button></div>`;
   {const c=safeCalc();if(c){const tot=Math.max(c.income,c.fixed+c.goals+c.buffer+c.spent+Math.max(0,c.left))||1,seg=(v,col)=>v>0?`<i style="width:${v/tot*100}%;background:${col}"></i>`:'';
     h+=`<h2>This month <small>${c.start.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${c.end.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</small></h2><button class="card month" data-act="tab" data-v="spend" style="width:100%;text-align:left;display:block">
-    ${(()=>{const set=c.goals+c.buffer,ex=[c.fixed,set,c.spent],r=ex.map(v=>Math.round(v)),rI=Math.round(c.income),rL=Math.round(c.left);
-      // round so the numbers on screen always add up: In − Bills − Saving − Spent = Left
-      const d=rI-r.reduce((a,b)=>a+b,0)-rL;if(d){let bi=0,best=-1e9;ex.forEach((v,i)=>{const e=(v-r[i])*Math.sign(d);if(ex[i]>.005&&e>best){best=e;bi=i}});r[bi]+=d}
-      const f=v=>(v<0?'−':'')+GBP0.format(Math.abs(v));
-      return `<div class="mbar">${seg(c.fixed,'var(--coral)')}${seg(set,'var(--vio)')}${seg(c.spent,'#6b6b80')}${seg(Math.max(0,c.left),'var(--acc)')}</div>
-    <div class="mgrid"><div><span>In</span><b>${f(rI)}</b></div><div><span><i style="background:var(--coral)"></i>Bills</span><b>${f(r[0])}</b></div>${set>.005?`<div><span><i style="background:var(--vio)"></i>Saving</span><b>${f(r[1])}</b></div>`:''}<div><span><i style="background:#6b6b80"></i>Spent</span><b>${f(r[2])}</b></div><div><span><i style="background:var(--acc)"></i>Left</span><b class="${c.left<0?'neg':'pos'}">${f(rL)}</b></div></div></button>`})()}`;}
+    <div class="mbar">${seg(c.fixed,'var(--coral)')}${seg(c.goals+c.buffer+Math.max(0,c.goalDep),'var(--vio)')}${seg(c.spent-Math.max(0,c.goalDep),'#6b6b80')}${seg(Math.max(0,c.left),'var(--acc)')}</div>
+    <div class="mgrid"><div><span>In</span><b>${GBP0.format(c.income)}</b></div><div><span><i style="background:var(--coral)"></i>Bills</span><b>${GBP0.format(c.fixed)}</b></div>${c.goals+c.buffer+c.goalDep>.005?`<div><span><i style="background:var(--vio)"></i>Saving</span><b>${GBP0.format(c.goals+c.buffer+Math.max(0,c.goalDep))}</b></div>`:''}<div><span><i style="background:#6b6b80"></i>Spent</span><b>${GBP0.format(c.spent-Math.max(0,c.goalDep))}</b></div><div><span><i style="background:var(--acc)"></i>Left</span><b class="${c.left<0?'neg':'pos'}">${c.left<0?'−':''}${GBP0.format(Math.abs(c.left))}</b></div></div></button>`}
     else h+=`<button class="banner" data-act="tab" data-v="spend" style="width:100%;text-align:left"><span style="font-size:22px">💷</span><span class="grow">Add your pay to see your monthly money at a glance</span><span class="pos">Set up ›</span></button>`}
   if(!BI.standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><button class="grow" data-act="installsheet" style="text-align:left;font-weight:700">Add Brassic to your home screen <span class="pos">›</span></button><button data-act="hideinstall" class="muted" aria-label="Hide" style="padding:6px">✕</button></div>`;
-  if(S.lastScan&&S.subs.length&&daysUntil(S.lastScan)<=-30)h+=`<button class="banner" data-act="scan" style="width:100%;text-align:left;margin-top:14px"><span style="font-size:22px">📈</span><span class="grow"><b>Monthly check-up</b><br><span class="muted">It's been a month since your last scan. Scan a new statement to catch price rises.</span></span><span class="pos" style="font-size:22px">›</span></button>`;
   const ins=insight();if(ins)h+=`<h2>Tip</h2><div class="insight">${ins}</div>`;
   h+=`<h2>Coming up <small>next 14 days</small></h2>`;
   h+=up.length?`<div class="list">${up.map(subRow).join('')}</div>`:`<div class="card sub">Nothing due in the next two weeks. ${S.subs.length?'Nice. 😌':'<a href="#" data-act="tab" data-v="subs">Add your bills and subscriptions →</a>'}</div>`;
@@ -792,15 +770,14 @@ spend(){
   <div class="btns"><button class="btn" data-act="spent">＋ Log spending</button><button class="btn ghost" data-act="setbal">Edit income</button></div>
   <h2>Your month <small>${money0(c.monthly)} to spend</small></h2><div class="card" style="padding:6px 18px">${S.money.incomes.map(x=>`<div class="bal"><span>💰 ${esc(x.name||'Pay')} <small class="muted">(${ordinal(x.day)})</small></span><span class="pos">+${money(+x.amount)}</span></div>`).join('')}
   ${c.items.map(x=>`<div class="bal"><span>${x.i} ${esc(x.l)}</span><span class="neg">−${money(x.a)}</span></div>`).join('')}
-  <div class="bal" style="font-weight:800"><span>= Spending money</span><span class="${c.monthly<0?'neg':'pos'}">${c.monthly<0?'−':''}${money(Math.abs(c.monthly))}</span></div>
+  <div class="bal" style="font-weight:800"><span>= Spending money</span><span class="${c.monthly<0?'neg':'pos'}">${money(c.monthly)}</span></div>
   <div class="bal"><span>💸 Spent so far</span><span class="neg">−${money(c.spent)}</span></div>
   ${c.owe>.005?`<div class="bal"><span>🧾 You owe in Split</span><span class="neg">−${money(c.owe)}</span></div>`:''}
-  <div class="bal" style="font-weight:800"><span>= Left this month</span><span class="${c.left<0?'neg':'pos'}">${c.left<0?'−':''}${money(Math.abs(c.left))}</span></div></div>
+  <div class="bal" style="font-weight:800"><span>= Left this month</span><span class="${c.left<0?'neg':'pos'}">${money(c.left)}</span></div></div>
   <p class="muted" style="margin-top:8px">Yearly payments are spread over 12 months, and shared bills count your share only. Meals out, shared shops and money put into goals count as spent.</p>`;
   const sp=[...c.inPeriod].reverse();
   const xbtn=`<button class="btn ghost" data-act="xlsx" style="margin-top:22px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>`;
-  h+=whereCard(c);
-  if(sp.length)h+=`<h2>Spent this month <small>tap one to change or remove</small></h2><div class="list">${sp.map(x=>x.goal?`<button class="item" data-act="tab" data-v="goals"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · Goals ›</div></div><div class="amt">${x.amt<0?'−':''}${money(Math.abs(x.amt))}</div></button>`:x.g?`<button class="item" data-act="opengroupfrom" data-id="${x.g}"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · ${esc(x.grp)} ›</div></div><div class="amt">${money(x.amt)}</div></button>`:`<button class="item" data-act="openspend" data-id="${x.id}"><div class="emo">${x.pre?'⏮️':(SCAT[x.cat||spendCat(x.note)]||SCAT.other)[1]}</div><div class="grow"><div class="t">${esc(x.note||'Spent')}</div><div class="d">${nice(x.date)}</div></div><div class="amt">${money(x.amt)}</div></button>`).join('')}</div>`;
+  if(sp.length)h+=`<h2>Spent this month <small>tap to remove or open</small></h2><div class="list">${sp.map(x=>x.goal?`<button class="item" data-act="tab" data-v="goals"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · Goals ›</div></div><div class="amt">${x.amt<0?'−':''}${money(Math.abs(x.amt))}</div></button>`:x.g?`<button class="item" data-act="opengroupfrom" data-id="${x.g}"><div class="emo">${x.icon}</div><div class="grow"><div class="t">${esc(x.note)}</div><div class="d">${nice(x.date)} · ${esc(x.grp)} ›</div></div><div class="amt">${money(x.amt)}</div></button>`:`<button class="item" data-act="delspend" data-id="${x.id}"><div class="emo">💸</div><div class="grow"><div class="t">${esc(x.note||'Spent')}</div><div class="d">${nice(x.date)}</div></div><div class="amt">${money(x.amt)}</div></button>`).join('')}</div>`;
   h+=xbtn;
   return h;
 },
@@ -827,7 +804,7 @@ goals(){
 }};
 
 function subRow(s){const d=daysUntil(s.next);return `<button class="item" data-act="editsub" data-id="${s.id}"><div class="emo">${s.emoji}</div><div class="grow"><div class="t">${esc(s.name)}${d<=3?'<span class="tag soon">'+(d<=0?'TODAY':d===1?'TOMORROW':'IN '+d+' DAYS')+'</span>':''}${s.cut&&!isBill(s)?'<span class="tag cut">CANCEL?</span>':''}</div><div class="d">${s.vary?'~':''}${money(s.amount)}/${cycleLbl[s.cycle]} · ${nice(s.next)}${d>3?', '+when(d):''}</div></div><div class="amt">${money0(perYear(s))}<small>a year</small></div></button>`}
-function weeklyEquiv(y){const opts=[[35,'cinema trips 🍿'],[12,'meal deals 🥪'],[60,'gig tickets 🎤'],[15,'takeaways 🥡']];const[p,l]=opts[Math.floor(y)%opts.length];const n=Math.floor(y/p);return n>=2?`or about ${n} ${l}`:'per year'}
+function weeklyEquiv(y){const opts=[[35,'cinema trips 🍿'],[12,'meal deals 🥪'],[60,'gig tickets 🎤'],[5,'pints 🍺']];const[p,l]=opts[Math.floor(y)%opts.length];const n=Math.floor(y/p);return n>=2?`or about ${n} ${l}`:'per year'}
 function insight(){
   const SB=S.subs.filter(x=>!isBill(x));if(SB.length){const top=[...SB].sort((a,b)=>perYear(b)-perYear(a))[0];const cut=SB.filter(s=>s.cut);
     if(cut.length){const c=cut.reduce((a,s)=>a+perYear(s),0);return `You've flagged <b>${cut.length}</b> sub${cut.length>1?'s':''} to cut. Cancelling ${cut.length>1?'them':'it'} frees up <b>${money0(c)}</b> a year.${S.goals[0]?' That could go straight into '+esc(S.goals[0].emoji+' '+S.goals[0].name)+'.':''}`}
@@ -856,7 +833,7 @@ function groupView(g){const b=balances(g),st=settle(b);const exp=[...g.expenses]
 /* ---------- sheets ---------- */
 function openSheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;document.body.classList.add('sheet');const f=$('#sheet input:not([type=radio]):not([type=checkbox])');if(f&&!f.value&&window.innerWidth>700)f.focus()}
 let _ask=null;
-function ask(msg,fn,yes='Delete',final=false){_ask=fn;openSheet(`<h3>${esc(msg)}</h3>${final?'<p class="sub">This can\'t be undone.</p>':''}<div class="btns"><button class="btn ghost" data-act="askno">Cancel</button><button class="btn danger" data-act="askyes">${esc(yes)}</button></div>`)}
+function ask(msg,fn,yes='Delete'){_ask=fn;openSheet(`<h3>${esc(msg)}</h3><p class="sub">This can't be undone.</p><div class="btns"><button class="btn ghost" data-act="askno">Cancel</button><button class="btn danger" data-act="askyes">${esc(yes)}</button></div>`)}
 function closeSheet(){document.body.classList.remove('sheet')}
 const emoPick=(set,cur,name='emoji')=>`<div class="emopick">${set.map(e=>`<label><input type="radio" name="${name}" value="${e}" ${e===cur?'checked':''}><span>${e}</span></label>`).join('')}</div>`;
 
@@ -865,7 +842,6 @@ function subSheet(s,preset={}){const n=!s;const kind=s?(s.kind||'sub'):(preset.k
   const set=bill?BILL_EMOJIS:EMOJIS,em=set.includes(s.emoji)?set:[s.emoji,...set],cats=bill?BILL_CATS:CATS;
   openSheet(`<h3>${n?(bill?'New bill':'New subscription'):(bill?'Edit bill':'Edit subscription')}</h3><form data-form="sub" data-id="${s.id||''}">
   <input type="hidden" name="kind" value="${kind}">
-  ${s.hist&&s.hist.length?`<div class="insight" style="margin:4px 0 6px">📈 <b>Price history</b><br>${s.hist.slice(-4).map(h=>`${money(h.from)} → ${money(h.to)} on ${nice(h.d)}`).join('<br>')}</div>`:''}
   <label class="f">Name</label><input class="inp" name="name" value="${esc(s.name)}" required maxlength="40" placeholder="${bill?'e.g. Barclaycard, Admiral car insurance':'e.g. Netflix'}">
   <div class="two"><div><label class="f">${bill?'Usual amount (£)':'Price (£)'}</label><input class="inp" name="amount" type="number" step="0.01" min="0" inputmode="decimal" value="${s.amount}" required placeholder="0.00"></div>
   <div><label class="f">Every</label><select class="inp" name="cycle">${['weekly','monthly','yearly'].map(c=>`<option value="${c}" ${c===s.cycle?'selected':''}>${cycleLbl[c]}</option>`).join('')}</select></div></div>
@@ -875,7 +851,7 @@ function subSheet(s,preset={}){const n=!s;const kind=s?(s.kind||'sub'):(preset.k
   ${bill?`<label class="check"><input type="checkbox" name="vary" ${s.vary?'checked':''}> The amount changes each month (use a typical amount)</label>
   <div id="cctip" class="insight" style="font-size:13.5px;margin-top:6px" ${s.cat==='Credit card'?'':'hidden'}>💡 <b>Avoid counting twice.</b> If you log card purchases with "I spent…", only put any <b>older balance</b> you're paying off here. If you don't log card purchases, put your usual full monthly payment.</div>`:`<label class="check"><input type="checkbox" name="cut" ${s.cut?'checked':''}> Thinking of cancelling this</label>`}
   <button class="btn" style="margin-top:8px">${n?(bill?'Add bill':'Add subscription'):'Save'}</button>
-  ${n?'':`<button type="button" class="btn ghost" data-act="switchkind" data-id="${s.id}" style="margin-top:10px">Move to ${bill?'subscriptions':'bills'}</button><button type="button" class="btn ghost" data-act="tosplit" data-id="${s.id}" style="margin-top:10px">🧾 Move to a split group</button><button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
+  ${n?'':`<button type="button" class="btn ghost" data-act="switchkind" data-id="${s.id}" style="margin-top:10px">Move to ${bill?'subscriptions':'bills'}</button><button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
 
 function goalSheet(g){const n=!g;if(n&&!S.pro&&S.goals.length>=FREE_GOALS)return proSheet('More goals');g=g||{name:'',emoji:'✈️',target:'',saved:0,deadline:''};
   openSheet(`<h3>${n?'New goal':'Edit goal'}</h3><form data-form="goal" data-id="${g.id||''}">
@@ -933,8 +909,6 @@ function recSheet(g,r){openSheet(`<h3>Edit repeating bill</h3><form data-form="r
   <label class="f">Split between</label>${g.people.map(p=>`<label class="check"><input type="checkbox" name="among" value="${esc(p)}" ${r.among.includes(p)?'checked':''}> ${esc(p)}</label>`).join('')}
   ${(()=>{const L=recLatest(g,r);return L?`<label class="check"><input type="checkbox" name="applylatest" checked> Also change the ${nice(L.date)} bill</label><p class="muted">Older ones stay the same.</p>`:`<label class="check"><input type="checkbox" name="addnow"> Add this month's now (don't wait until ${nice(r.next)})</label>`})()}
   <button class="btn" style="margin-top:10px">Save changes</button>
-  ${r.paidBy!==ME?`<p class="muted" style="margin:14px 0 0">${esc(r.paidBy)} pays this now. Moving it to your bills means it counts as yours in full (${money(r.amount)}).</p>`:`<p class="muted" style="margin:14px 0 0">Moving it to your bills takes it out of the group, so housemates won't owe you for it any more.</p>`}
-  <div class="btns" style="margin-top:10px"><button type="button" class="btn ghost" data-act="recmove" data-id="${r.id}" data-kind="bill">Move to my bills</button><button type="button" class="btn ghost" data-act="recmove" data-id="${r.id}" data-kind="sub">Move to my subs</button></div>
   <button type="button" class="btn danger" data-act="delrec" data-id="${r.id}" style="margin-top:10px">Stop repeating</button></form>`)}
 
 /* edit group */
@@ -955,42 +929,10 @@ function balSheet(){const M=S.money,inc=[...(M.incomes||[])];while(inc.length<3)
   <label class="f">Safety buffer to keep aside each month (£, optional)</label><input class="inp" name="buffer" type="number" step="1" min="0" inputmode="decimal" value="${M.buffer||''}" placeholder="e.g. 50">
   <label class="check"><input type="checkbox" name="goals" ${M.goals?'checked':''}> Put money aside each month for goals with a deadline</label>
   <button class="btn" style="margin-top:12px">Save</button></form>`)}
-/* ---------- where the money went ---------- */
-const SCATS=[['food','🍔','Food & drink','#ff9f43'],['groceries','🛒','Groceries','#c6f432'],['out','🎉','Going out','#8b7cff'],['travel','🚌','Travel','#4cc9f0'],['shopping','🛍️','Shopping','#ff6b9d'],['fun','🎮','Fun & hobbies','#ffd166'],['health','💄','Health & beauty','#2ec4b6'],['home','🏠','Home & bills','#ff6b5b'],['other','💸','Other','#8a8a9e']];
-const SCAT=Object.fromEntries(SCATS.map(c=>[c[0],c]));
-const SWORDS=[['food',/uber ?eats|deliveroo|just ?eat|takeaway|coffee|costa|starbucks|caffe nero|greggs|pret|lunch|dinner|breakfast|brunch|mcdonald|maccies|kfc|nando|pizza|burger|meal deal|snack|subway|wagamama|chippy|kebab|curry|restaurant/i],
-  ['groceries',/tesco|aldi|lidl|asda|sainsbury|morrisons|co-?op|waitrose|iceland|m&s|groceries|food shop|big shop|supermarket/i],
-  ['out',/pub|drinks?|bar\b|club|pints?|cinema|gig|concert|night out|festival|bowling|tickets?/i],
-  ['travel',/\buber\b|bolt|taxi|cab|train|bus|tube|tfl|petrol|fuel|parking|flight|trainline|railcard|oyster/i],
-  ['shopping',/amazon|asos|primark|clothes|shoes|trainers|zara|h&m|shein|vinted|ebay|argos|jd sports|next\b|gift|present/i],
-  ['fun',/game|steam|playstation|xbox|nintendo|book|hobby|golf|football|bowling|arcade|lego/i],
-  ['health',/boots|superdrug|pharmacy|chemist|hair|barber|nails|makeup|skincare|dentist|prescription|gym class|vitamins/i],
-  ['home',/ikea|b&q|cleaning|toilet roll|loo roll|bills?|electric|gas|water|rent|furniture/i]];
-const spendCat=n=>{n=n||'';const h=SWORDS.find(([k,re])=>re.test(n));return h?h[0]:'other'};
-const XTOS={rent:'home',bills:'home',wifi:'home',house:'home',subs:'home',food:'groceries',takeaway:'food',eatout:'food',night:'out',travel:'travel',other:'other'};
-function whereItWent(c){const m={};const add=(k,a)=>{m[k]=(m[k]||0)+a};
-  c.inPeriod.forEach(x=>{if(x.goal)add('_goal',x.amt);else if(x.g){const g=S.groups.find(g=>g.id===x.g),e=g&&g.expenses.find(e=>e.id===x.id);add(e?XTOS[catOf(e)[0]]||'other':'other',x.amt)}else if(x.pre)add('_pre',x.amt);else add(x.cat||spendCat(x.note),x.amt)});
-  const meta=k=>k==='_goal'?['_goal','🎯','Into goals','#a99bff']:k==='_pre'?['_pre','⏮️','Before you started tracking','#4a4a5c']:SCAT[k]||SCAT.other;
-  return Object.entries(m).filter(([k,a])=>Math.abs(a)>.005).map(([k,a])=>({k,a,m:meta(k)})).sort((a,b)=>b.a-a.a)}
-function whereCard(c){const rows=whereItWent(c);if(!rows.length||c.spent<=.005)return '';const tot=rows.reduce((a,x)=>a+Math.max(0,x.a),0)||1,real=rows.filter(x=>!x.k.startsWith('_')),rtot=real.reduce((a,x)=>a+Math.max(0,x.a),0)||1;
-  const top=rows.find(x=>!x.k.startsWith('_'));
-  return `<h2>Where it went <small><a href="#" data-act="sharemonth">Share</a></small></h2><div class="card where">
-  ${top?`<p class="wtop">Most went on <b>${top.m[1]} ${esc(top.m[2])}</b>: ${money(top.a)}${real.length>1?` (${Math.round(top.a/rtot*100)}% of what you've logged)`:''}</p>`:''}
-  <div class="wbar">${rows.filter(x=>x.a>0).map(x=>`<i style="width:${x.a/tot*100}%;background:${x.m[3]}" title="${esc(x.m[2])}"></i>`).join('')}</div>
-  ${rows.map(x=>`<div class="wrow"><span class="wdot" style="background:${x.m[3]}"></span><span class="grow">${x.m[1]} ${esc(x.m[2])}</span><span class="muted">${x.k.startsWith('_')?'':Math.round(Math.max(0,x.a)/rtot*100)+'%'}</span><b>${money(x.a)}</b></div>`).join('')}</div>`}
-function monthShareText(c){const rows=whereItWent(c).filter(x=>!x.k.startsWith('_')).slice(0,4);
-  return `My month on Brassic 💸\nSpent so far: ${money0(c.spent)}\n`+rows.map(x=>`${x.m[1]} ${x.m[2]}: ${money0(x.a)}`).join('\n')+`\n\nSee where yours goes: ${CONFIG.SITE_URL||location.origin}`}
-const catChips=(sel,name='cat')=>`<div class="catpick">${SCATS.map(c=>`<label><input type="radio" name="${name}" value="${c[0]}" ${sel===c[0]?'checked':''}><span>${c[1]} ${c[2]}</span></label>`).join('')}</div>`;
-function spendSheet(x){openSheet(`<h3>${SCAT[x.cat||spendCat(x.note)]?.[1]||'💸'} ${esc(x.note||'Spent')}</h3><p class="sub">${money(x.amt)} · ${nice(x.date)}</p>
-  <form data-form="spendcat" data-id="${x.id}"><label class="f">Category</label>${catChips(x.cat||spendCat(x.note))}<button class="btn" style="margin-top:16px">Save</button></form>
-  <button class="btn danger" data-act="delspend" data-id="${x.id}" style="margin-top:10px">Remove this spend</button>`)}
 function spentSheet(){openSheet(`<h3>Log spending</h3><form data-form="spent"><label class="f">Amount (£)</label><input class="inp" name="amt" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0.00">
   <div class="chips" style="margin-top:10px">${[3,5,10,20].map(v=>`<button type="button" class="qchip" data-act="fill" data-v="${v}">£${v}</button>`).join('')}</div>
-  <label class="f">What on? (optional)</label><input class="inp" name="note" maxlength="30" placeholder="e.g. Coffee, Uber, lunch" data-sguess="1">
-  <label class="f">Category</label>${catChips('other')}
+  <label class="f">What on? (optional)</label><input class="inp" name="note" maxlength="30" placeholder="e.g. Coffee, Uber, lunch">
   <button class="btn" style="margin-top:16px">Log it</button></form>`)}
-document.addEventListener('input',e=>{if(!e.target.dataset.sguess)return;const f=e.target.form;if(!f||f.dataset.manual)return;const v=spendCat(e.target.value);const r=f.querySelector(`input[name=cat][value="${v}"]`);if(r)r.checked=true});
-document.addEventListener('change',e=>{if(e.target.name==='cat'&&e.target.form&&e.target.form.dataset.form==='spent')e.target.form.dataset.manual='1'});
 
 /* quick meal split */
 let mealCover=[];
@@ -1042,26 +984,6 @@ async function readPdf(f){
   const task=PDFJS.getDocument({data:new Uint8Array(await f.arrayBuffer()),isEvalSupported:false,verbosity:0}),doc=await task.promise;const P=[];
   try{for(let i=1;i<=Math.min(doc.numPages,40);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();P.push(tc.items.filter(t=>'str' in t).map(t=>({s:t.str,x:t.transform[4],y:t.transform[5],w:t.width,h:Math.hypot(t.transform[2],t.transform[3])})))}}finally{try{task.destroy()}catch(e){}}
   return P}
-let pendingInstall=false,inSetup=false;
-// after first setup: offer the statement scan, then the home-screen tip
-function startSheet(){openSheet(`<div style="font-size:44px;line-height:1">🔍</div><h3 style="margin-top:10px">Want to skip the typing?</h3>
-  <p class="sub" style="font-size:15.5px;line-height:1.5">Pick a bank statement (PDF or CSV) and Brassic finds your <b>pay, bills and subscriptions</b> in seconds. It's read on this phone and never uploaded.</p>
-  <button class="btn" data-act="startscan" style="margin-top:16px">Scan a statement</button>
-  <button class="btn ghost" data-act="startskip" style="margin-top:10px">I'll add things myself</button>
-  <p class="muted" style="text-align:center;margin-top:12px">You can scan any time from the Bills tab.</p>`)}
-function afterSetup(){inSetup=false;if(pendingInstall){pendingInstall=false;setTimeout(installSheet,600)}}
-/* ---------- moving between my bills and split groups ---------- */
-// a personal bill becomes a repeating group bill that you pay, split equally. Never both, so nothing is counted twice.
-function subToGroup(x,g){g.recurring=g.recurring||[];const cat=guessCat(x.name);
-  if(x.cycle==='yearly')g.expenses.push({id:uid(),desc:x.name,cat,amount:x.amount,paidBy:ME,among:g.people.slice(),date:x.next});
-  else g.recurring.push({id:uid(),desc:x.name,cat,amount:x.amount,paidBy:ME,among:g.people.slice(),cycle:x.cycle==='weekly'?'weekly':'monthly',next:x.next,day:parse(x.next).getDate()});
-  S.subs=S.subs.filter(s=>s.id!==x.id)}
-function toSplitSheet(x){const yearly=x.cycle==='yearly';
-  openSheet(`<h3>Split ${esc(x.name)}</h3><p class="sub" style="font-size:15px;line-height:1.5">You pay it and it's split equally with the group. It moves out of your bills, and only <b>your share</b> counts in Safe to spend.${yearly?' As it\'s yearly, it\'s added once, on '+nice(x.next)+'.':''}</p>
-  ${S.groups.length?`<div class="list" style="margin-top:12px">${S.groups.map(g=>`<button class="item" data-act="tosplitgo" data-id="${x.id}" data-g="${g.id}"><div class="emo">${g.emoji||'🏠'}</div><div class="grow"><b>${esc(g.name)}</b><div class="muted">${g.people.length} people · your share ${money(x.amount/g.people.length)}</div></div><span class="pos">›</span></button>`).join('')}</div><h2 style="margin-top:18px">Or a new group</h2>`:''}
-  <form data-form="tosplitnew" data-id="${x.id}"><label class="f">Group name</label><input class="inp" name="name" value="House" maxlength="30" required><label class="f">Who else is in it?</label><input class="inp" name="people" placeholder="e.g. Sam, Jess, Priya" maxlength="200" required><p class="muted" style="margin:6px 0 0">Separate names with commas. You're added automatically.</p>
-  <button class="btn" style="margin-top:14px">Create group and split it</button></form>`)}
-function splitLimit(newGroup){if(S.pro)return true;if(newGroup&&S.groups.length>=FREE_GROUPS){proSheet('More groups');return false}if(recCount()>=FREE_RECURRING){proSheet('More repeating split bills');return false}return true}
 function scanSheet(msg){scanRes=null;openSheet(`<h3>🔍 Find your bills & subs</h3>
   <p class="sub" style="font-size:15px;line-height:1.5">Brassic reads a bank statement file <b>on this phone</b> and spots payments that repeat. The file is never uploaded or saved. Only the items you choose are kept.</p>
   ${msg?`<div class="insight" style="margin-top:12px">${msg}</div>`:''}
@@ -1071,32 +993,11 @@ function scanSheet(msg){scanRes=null;openSheet(`<h3>🔍 Find your bills & subs<
    <p><b>Lloyds CSV</b> (only on the website): in Chrome tap ⋮ and tick <b>Desktop site</b>, log in to Internet Banking, open your account, then <b>Statement options → Export</b> (or Download transactions) and choose <b>CSV</b>.</p>
    <p><b>Other banks:</b> look in online banking or your banking app for <b>Export</b>, <b>Download transactions</b> or <b>Statements</b>, and pick <b>CSV</b> (sometimes called "spreadsheet" or "Excel"). Some banks only offer it on their website, not in the app.</p>
    <p><b>PDF statements</b> work too, like the ones you can download in most banking apps (for Lloyds, use the <b>Statements</b> section of the app). A CSV is a little more accurate if your bank offers one. Scanned or photographed statements can't be read.</p></details>`)}
-function matchSub(f){const n=f.name.toLowerCase();return S.subs.find(x=>{const xn=x.name.toLowerCase();return xn===n||xn.includes(n)||n.includes(xn)||(Math.abs(x.amount-f.amount)<.5&&Math.abs(parse(x.next).getDate()-parse(f.next).getDate())<=2)})}
-function dupOf(f){const sub=matchSub(f);
+function dupOf(f){const n=f.name.toLowerCase();
+  const sub=S.subs.find(x=>{const xn=x.name.toLowerCase();return xn===n||xn.includes(n)||n.includes(xn)||(Math.abs(x.amount-f.amount)<.5&&Math.abs(parse(x.next).getDate()-parse(f.next).getDate())<=2)});
   if(sub)return 'Already in Brassic';
   for(const g of S.groups)for(const r of (g.recurring||[])){if(Math.abs(r.amount-f.amount)<.5||Math.abs(shareOf(r,ME)-f.amount)<.5)return 'Already in Split ('+esc(g.name)+')'}
   return ''}
-const FREE_SCAN_ADD=5;
-const pwMonth=x=>x.cycle==='weekly'?x.amount*52/12:x.cycle==='yearly'?x.amount/12:x.amount;
-function priceWatch(r){if(!S.subs.length)return null;const t=iso(today()),ago=n=>{const d=today();d.setDate(d.getDate()-n);return iso(d)};
-  const rises=[],still=[],gone=[];
-  r.found.forEach(f=>{const m=matchSub(f);if(!m)return;
-    if(!m.vary&&!f.vary&&m.cycle===f.cycle&&Math.abs(f.amount-m.amount)>Math.max(.5,m.amount*.03))rises.push({id:m.id,name:m.name,emoji:m.emoji,from:m.amount,to:f.amount,cycle:m.cycle,diff:pwMonth({...m,amount:f.amount})-pwMonth(m)});
-    if(m.cut&&f.last>=ago(40))still.push({id:m.id,name:m.name,emoji:m.emoji,amount:m.amount,last:f.last})});
-  const span=r.from&&r.to?Math.round((parse(r.to)-parse(r.from))/864e5):0,recent=r.to>=ago(14);
-  if(span>=50&&recent){const SKIPW=/^(bill|card|credit|payment|the|my|monthly|insurance|car|phone|contract)$/;
-    S.subs.forEach(m=>{if(m.cycle==='yearly')return;const w=m.name.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(x=>x.length>=3&&!SKIPW.test(x));if(!w.length)return;
-      if(!(r.seen||[]).some(s=>w.every(x=>s.includes(x))))gone.push({id:m.id,name:m.name,emoji:m.emoji,amount:m.amount})})}
-  const fresh=r.found.filter(f=>!dupOf(f)).length,net=rises.reduce((a,x)=>a+x.diff,0);
-  return (rises.length||still.length||gone.length)?{rises,still,gone,fresh,net}:null}
-function pwCard(pw){if(!pw)return '';const n=pw.rises.length+pw.still.length+pw.gone.length;
-  if(!S.pro){const bits=[pw.rises.length?`${pw.rises.length} price ${pw.rises.length>1?'changes':'change'}`:'',pw.still.length?`${pw.still.length} you meant to cancel`:'',pw.gone.length?`${pw.gone.length} that stopped`:''].filter(Boolean).join(' · ');
-    return `<div class="pw"><div class="pwh">📈 Price watch</div><p style="margin:6px 0 0">Spotted <b>${n} ${n>1?'changes':'change'}</b> since your bills were added: ${bits}.</p><div class="pwblur"><div>📺 ••••••• went up £•.•• a month</div><div>⚠️ Still paying for •••••</div></div><button type="button" class="btn" data-act="pro" data-why="Price watch" style="margin-top:10px">💎 See what changed with Pro · £3.99 one-off</button></div>`}
-  const yr=v=>money(Math.abs(v*12));
-  return `<div class="pw"><div class="pwh">📈 Price watch</div>${Math.abs(pw.net)>.005?`<p style="margin:6px 0 2px">Your bills & subs ${pw.net>0?'went <b class="neg">up':'went <b class="pos">down'} ${money(Math.abs(pw.net))} a month</b> (${yr(pw.net)} a year).</p>`:''}
-  ${pw.rises.map((x,i)=>`<label class="inrow"><input type="checkbox" name="pw" value="${i}" checked><span class="grow"><b>${x.emoji} ${esc(x.name)}</b> ${x.diff>0?'went up':'went down'}<br><small class="muted">${money(x.from)} → ${money(x.to)} · ${x.diff>0?'+':'−'}${yr(x.diff)} a year · update it</small></span></label>`).join('')}
-  ${pw.still.map(x=>`<div class="inrow"><span class="grow"><b>⚠️ Still paying ${esc(x.name)}</b><br><small class="muted">You marked it to cancel, but it was charged on ${nice(x.last)}.</small></span></div>`).join('')}
-  ${pw.gone.map(x=>`<label class="inrow"><input type="checkbox" name="pwrm" value="${x.id}"><span class="grow"><b>💤 ${esc(x.name)} not in this statement</b><br><small class="muted">Cancelled, or paid from another account? Tick to remove it.</small></span></label>`).join('')}</div>`}
 function moneyIn(r){const L=r.incoming||[],inc=S.money&&S.money.incomes&&S.money.incomes.length?S.money.incomes:null;
   if(!L.length)return `<div class="check" style="background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:14px"><span>💰 No money coming in was found in this file.</span></div>`;
   const cur=inc?inc.reduce((a,x)=>a+(+x.amount||0),0):0;
@@ -1104,49 +1005,27 @@ function moneyIn(r){const L=r.incoming||[],inc=S.money&&S.money.incomes&&S.money
   <div class="card" style="padding:2px 14px">${L.map((x,i)=>`<label class="inrow"><input type="checkbox" name="inc" value="${i}" ${x.likely?'checked':''}><span class="grow"><b>${esc(x.name)}</b><br><small class="muted">${x.count===1?'Once':x.count+' times'}${x.cycle?' · '+x.cycle:''} · last ${nice(x.last)}</small></span><span class="pos" style="font-weight:800;white-space:nowrap">+${money(x.monthly)}${x.count>1?'<small class="muted"> /mo</small>':''}</span></label>`).join('')}</div>
   <label class="check" style="background:var(--card2);border-radius:16px;padding:12px 14px;margin-top:12px"><input type="checkbox" name="setpay" ${inc?'':'checked'}> <span>Use <b id="paytot">£0</b> a month as my pay in Safe to spend${inc?` <span class="muted">(replaces the ${money(cur)} you've set)</span>`:''}</span></label>`}
 function payTot(){const f=document.querySelector('form[data-form=scanadd]');if(!f||!scanRes)return;const L=scanRes.incoming||[];const t=[...f.querySelectorAll('input[name=inc]:checked')].reduce((a,x)=>a+L[+x.value].monthly,0);const el=$('#paytot');if(el)el.textContent=money(t)}
-document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('ktype')){const row=e.target.closest('.scanrow'),v=e.target.value,sp=v==='newgroup'||v.startsWith('g:');const n=row&&row.querySelector('.splitnote');if(n)n.hidden=!sp;
-    if(sp){const cb=row.querySelector('input[name=pick]');if(cb&&!cb.checked){cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}))}}
-    const f=e.target.form,ng=$('#newgrp');if(ng&&f){const any=[...f.querySelectorAll('.ktype')].some(x=>x.value==='newgroup');ng.hidden=!any;if(any&&e.target.value==='newgroup')setTimeout(()=>ng.querySelector('[name=ngpeople]').focus(),50)}}
-  if(e.target.name==='inc')payTot();
-  if(e.target.name==='pick'&&e.target.checked&&!S.pro){const f=e.target.form;if(f&&f.querySelectorAll('input[name=pick]:checked').length>FREE_SCAN_ADD){e.target.checked=false;toast(`Free adds ${FREE_SCAN_ADD} at a time. Untick one, or get Pro to add them all`);const l=$('#scanlimit');if(l)l.scrollIntoView({behavior:'smooth',block:'center'})}}});
-const scanRow=f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox" name="pick" value="${f.i}" ${f.tick?'checked':''} aria-label="Add ${esc(f.name)}">
+document.addEventListener('change',e=>{if(e.target.name==='inc')payTot()});
+const scanRow=f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox" name="pick" value="${f.i}" ${f.dup||f.conf==='other'?'':'checked'} aria-label="Add ${esc(f.name)}">
    <div><input class="inp" name="n${f.i}" value="${esc(f.name)}" maxlength="40" aria-label="Name">
    <div class="meta"><span>${f.emoji} ${f.vary?'~':''}${money(f.amount)} a ${f.cycle==='weekly'?'week':f.cycle==='yearly'?'year':'month'} · next ${nice(f.next)}</span>
-   <select class="inp ktype" name="k${f.i}" aria-label="Type"><option value="bill" ${f.kind==='bill'?'selected':''}>Bill</option><option value="sub" ${f.kind==='sub'?'selected':''}>Subscription</option><optgroup label="Split it with">${S.groups.map(g=>`<option value="g:${g.id}">${g.emoji||'🏠'} ${esc(g.name)}</option>`).join('')}<option value="newgroup">➕ A new group…</option></optgroup></select></div>
-   <div class="splitnote" hidden>🧾 You pay it, split equally with the group. Only your share counts in Safe to spend, and Brassic tracks what everyone owes you.</div>
+   <select class="inp" name="k${f.i}" aria-label="Type"><option value="bill" ${f.kind==='bill'?'selected':''}>Bill</option><option value="sub" ${f.kind==='sub'?'selected':''}>Subscription</option></select></div>
    ${f.dup?`<div class="muted" style="margin-top:4px">${f.dup}</div>`:f.conf==='other'?`<div class="muted" style="margin-top:4px">${f.count===1?'Once':f.count+' times'} · ${money(f.total)} in total · last ${nice(f.last)}</div>`:f.conf==='once'?`<div class="muted" style="margin-top:4px">Only seen once in this file. Check it's still active.</div>`:''}</div></div>`;
-function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWatch({...r,found:r.found});r.found=r.found.concat(r.other||[]);r._prep=true}const main=r._main;scanRes=r;let nTick=0;const all=r.found.map((f,i)=>{const dup=dupOf(f);const tick=!dup&&i<main&&(S.pro||nTick<FREE_SCAN_ADD);if(tick)nTick++;return {...f,dup,i,tick}}),rows=all.slice(0,main),more=all.slice(main);
+function scanResults(r){const main=r.found.length;r.found=r.found.concat(r.other||[]);scanRes=r;const all=r.found.map((f,i)=>({...f,dup:dupOf(f),i})),rows=all.slice(0,main),more=all.slice(main);
   const fresh=rows.filter(x=>!x.dup).length,noPay=!(S.money&&S.money.incomes&&S.money.incomes.length);
-  const full=`<h3>${rows.length?`Found ${rows.length} regular payment${rows.length>1?'s':''}`:'No regular payments found'}</h3>
+  openSheet(`<h3>${rows.length?`Found ${rows.length} regular payment${rows.length>1?'s':''}`:'No regular payments found'}</h3>
   <p class="sub">${r.count} transactions · ${nice(r.from)} to ${nice(r.to)}${r.pdf?' · from a PDF, so give the amounts a quick check':''}</p>
   ${rows.length?'':`<p class="muted" style="margin-top:10px">Try a longer period (2–3 months) so Brassic can see payments repeat.</p>`}
-  <form data-form="scanadd" id="scanform">
-  ${pwCard(r.pw)}
+  <form data-form="scanadd">
   ${moneyIn(r)}
   ${rows.length?'<h2 style="margin-top:18px">🔁 Regular payments</h2>':''}
-  ${!S.pro&&fresh>FREE_SCAN_ADD?`<div class="insight" id="scanlimit" style="margin-bottom:6px">Free adds <b>${FREE_SCAN_ADD}</b> at a time, so we've ticked the first ${FREE_SCAN_ADD}. Scan again for more, add them by hand, or <a href="#" data-act="pro" data-why="Adding everything in one tap">get Pro (£3.99 one-off payment, no subscription) to add all ${fresh} in one tap</a>.</div>`:''}
-  <div id="newgrp" class="card" hidden style="margin-top:10px;padding:14px 16px"><b>➕ New split group</b><label class="f">Group name</label><input class="inp" name="ngname" value="House" maxlength="30"><label class="f">Who else is in it?</label><input class="inp" name="ngpeople" placeholder="e.g. Sam, Jess, Priya" maxlength="200"><p class="muted" style="margin:6px 0 0">Separate names with commas. You're added automatically.</p></div>
   <div style="margin-top:8px">${rows.map(scanRow).join('')}</div>
   ${more.length?`<details class="more"><summary>➕ Something missing? See ${more.length} other payments out</summary><p class="muted" style="margin:8px 0 0">Tick any that are bills, like a credit card. Amounts are the average per month.</p>${more.map(scanRow).join('')}</details>`:''}
   ${all.length||(r.incoming||[]).length?`<button class="btn" style="margin-top:16px">${all.length?'Add selected':'Save'}</button><p class="muted" style="margin-top:10px;text-align:center">${fresh} new · you can edit anything later</p>`:''}
-  </form><button class="btn ghost" data-act="scanagain" style="margin-top:10px">Try another file</button>${r.pdf?'<button class="btn ghost" data-act="pdflayout" style="margin-top:10px">Something look wrong? Show layout</button>':''}`;
-  // first setup: a calm summary first, with the full list one tap away
-  if(inSetup&&!review&&rows.length){const tk=rows.filter(x=>x.tick),pay=(r.incoming||[]).find(x=>x.likely),grp=k=>tk.filter(x=>k==='bill'?x.kind==='bill':x.kind!=='bill'),
-      line=(emo,label,list)=>list.length?`<div class="sumline"><span class="se">${emo}</span><span class="grow"><b>${list.length} ${label}${list.length>1?'s':''}</b><br><span class="muted">${list.slice(0,3).map(x=>esc(x.name)).join(', ')}${list.length>3?` +${list.length-3} more`:''}</span></span><b>${GBP0.format(Math.round(list.reduce((a,x)=>a+pwMonth(x),0)))}<small class="muted"> /mo</small></b></div>`:'',
-      left=fresh-tk.length;
-    openSheet(`<h3>Here's what we found</h3><p class="sub">${nice(r.from)} to ${nice(r.to)} · read on this phone, nothing uploaded</p>
-    <div class="card" style="padding:4px 16px;margin-top:14px">
-      ${pay?`<div class="sumline"><span class="se">💰</span><span class="grow"><b>Your pay</b><br><span class="muted">around the ${ordinal(pay.day)}</span></span><b class="pos">${GBP0.format(Math.round(pay.monthly))}<small class="muted"> /mo</small></b></div>`:`<div class="sumline"><span class="se">💰</span><span class="grow"><b>Pay not spotted</b><br><span class="muted">Add it in a tap from the Spend tab</span></span></div>`}
-      ${line('📅','bill',grp('bill'))}${line('🔁','subscription',grp('sub'))}</div>
-    ${left>0?`<div class="upnudge"><span class="grow"><b>${left} more found.</b> Free adds ${FREE_SCAN_ADD} to start. Add the rest by hand any time, or get them all in one tap with Pro.</span><button type="button" class="btn ghost" data-act="pro" data-why="Adding everything in one tap">💎 Add all ${fresh} with Pro · ${CONFIG.PRO_PRICE} one-off</button></div>`:''}
-    <div hidden>${full}</div>
-    <button class="btn" type="submit" form="scanform" style="margin-top:18px">Looks good, add them</button>
-    <button class="btn ghost" data-act="scanreview" style="margin-top:10px">Let me check them first</button>
-    <p class="muted" style="text-align:center;margin-top:10px">You can change anything later.</p>`);payTot();return}
-  openSheet(full);payTot()}
+  </form><button class="btn ghost" data-act="scan" style="margin-top:10px">Try another file</button>${r.pdf?'<button class="btn ghost" data-act="pdflayout" style="margin-top:10px">Something look wrong? Show layout</button>':''}`);payTot()}
 
-function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off payment. Yours forever. No subscription (we'd never).</div></div>
-  <div class="pro-list"><div>🔍 Add everything from a statement scan in one tap</div><div>📈 Price watch: spot price rises, forgotten subs and things you meant to cancel</div><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
+function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off. Yours forever. No subscription (we'd never).</div></div>
+  <div class="pro-list"><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
   ${CONFIG.PRO_URL?`<a class="btn" href="${esc(CONFIG.PRO_URL)}" target="_blank" rel="noopener" style="margin-top:16px;text-decoration:none">Get Pro for ${CONFIG.PRO_PRICE}</a>`:`<div class="btn ghost" style="margin-top:16px;opacity:.6">Pro checkout opening soon</div>`}
   ${CONFIG.VERIFY_URL?'<p class="muted" style="text-align:center;margin-top:10px">Pro unlocks on this phone straight after payment.</p>':''}
 `)}
@@ -1192,12 +1071,12 @@ function exportBook(){const M=S.money||{},c=safeCalc(),sheets=[],mon=n=>({money:
   if(c)bud.push([{b:'Spending money'},'',{money:c.monthly,bold:true}]);
   sheets.push({name:'Monthly budget',rows:bud,widths:[40,16,14]});
   // Spending
-  const sp=[['Date','What','Category','Amount','Where from']];
-  const all=[...(M.spends||[]).map(x=>({date:x.date,note:x.note||'Spent',amt:x.amt,cat:x.pre?'':(SCAT[x.cat||spendCat(x.note)]||SCAT.other)[2],src:x.pre?'Before tracking':'Logged'}))];
-  S.groups.forEach(g=>g.expenses.forEach(e=>{if(e.settle||e.rec)return;const sh=shareOf(e,ME);if(sh>.005)all.push({date:e.date,note:e.desc+' (your share)',amt:sh,cat:(SCAT[XTOS[catOf(e)[0]]]||SCAT.other)[2],src:'Group: '+g.name})}));
-  S.goals.forEach(g=>(g.log||[]).forEach(x=>all.push({date:x.date,note:g.name+(x.amt>=0?' (saved)':' (taken out)'),amt:x.amt,cat:'Into goals',src:'Goal'})));
-  all.sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>sp.push([{date:x.date},x.note,x.cat||'',mon(x.amt),x.src]));
-  sheets.push({name:'Spending',rows:sp,widths:[12,36,18,12,26]});
+  const sp=[['Date','What','Amount','Where from']];
+  const all=[...(M.spends||[]).map(x=>({date:x.date,note:x.note||'Spent',amt:x.amt,src:x.pre?'Before tracking':'Logged'}))];
+  S.groups.forEach(g=>g.expenses.forEach(e=>{if(e.settle||e.rec)return;const sh=shareOf(e,ME);if(sh>.005)all.push({date:e.date,note:e.desc+' (your share)',amt:sh,src:'Group: '+g.name})}));
+  S.goals.forEach(g=>(g.log||[]).forEach(x=>all.push({date:x.date,note:g.name+(x.amt>=0?' (saved)':' (taken out)'),amt:x.amt,src:'Goal'})));
+  all.sort((a,b)=>b.date.localeCompare(a.date)).forEach(x=>sp.push([{date:x.date},x.note,mon(x.amt),x.src]));
+  sheets.push({name:'Spending',rows:sp,widths:[12,36,12,26]});
   // Subscriptions
   const sb=[['Name','Type','Category','Price','Every','Per month','Per year','Next payment','Notes']];
   [...S.subs].sort((a,b)=>(isBill(b)-isBill(a))||a.name.localeCompare(b.name)).forEach(x=>sb.push([x.name,isBill(x)?'Bill':'Subscription',x.cat||'',mon(x.amount),cycleLbl[x.cycle],mon(perMonth(x)),mon(perYear(x)),{date:x.next},x.vary?'Amount varies':x.cut?'Thinking of cancelling':'']));
@@ -1228,34 +1107,21 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 /* ---------- events ---------- */
 const A={
   tab:e=>{tab=e.dataset.v;openGroup=null;render();scrollTo(0,0)},
-  settings:()=>settingsSheet(), pro:b=>proSheet(b&&b.dataset&&b.dataset.why||''),
+  settings:()=>settingsSheet(), pro:()=>proSheet(),
   newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),
   calmove:e=>{calOff=Math.max(-12,Math.min(12,calOff+(+e.dataset.v)));calDay=null;render()},
   calpick:e=>{calDay=e.dataset.v;render();setTimeout(()=>{const h=document.querySelector('#swipe h2');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})},30)},
-  scan:()=>{inSetup=false;scanSheet()},
-  scanagain:()=>scanSheet(),
-  scanreview:()=>{if(scanRes)scanResults(scanRes,true)},
-  startscan:()=>{inSetup=true;scanSheet()},
-  startskip:()=>{closeSheet();afterSetup()},
+  scan:()=>scanSheet(),
   pdflayout:()=>{if(!lastPdf)return;const t=SCAN.layout(lastPdf);openSheet(`<h3>📋 Statement layout</h3><p class="sub" style="font-size:15px;line-height:1.5">This shows how your PDF is laid out, with <b>every name and number blanked out</b> (9s and Xs). Copy it and send it to us so we can teach Brassic your bank.</p>
     <textarea class="inp" readonly style="width:100%;height:280px;font:11px/1.4 ui-monospace,monospace;margin-top:12px;white-space:pre;overflow:auto">${esc(t)}</textarea>
     <button class="btn" data-act="copylayout" style="margin-top:12px">Copy layout</button><button class="btn ghost" data-act="scan" style="margin-top:10px">Back</button>`)},
   copylayout:async()=>{try{await navigator.clipboard.writeText(SCAN.layout(lastPdf));toast('Copied')}catch(e){const ta=document.querySelector('.sheet textarea');if(ta){ta.select();document.execCommand('copy');toast('Copied')}}},
   billtab:e=>{S.billTab=e.dataset.v;save();render()},
-  tosplit:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);if(x)toSplitSheet(x)},
-  tosplitgo:e=>{const x=S.subs.find(s=>s.id===e.dataset.id),g=S.groups.find(g=>g.id===e.dataset.g);if(!x||!g)return;if(x.cycle!=='yearly'&&!splitLimit(false))return;
-    undoable(`${x.name} moved to ${g.name}`,()=>{subToGroup(x,g);rollRecurring()})},
-  recmove:e=>{const g=S.groups.find(g=>g.id===openGroup),r=g&&(g.recurring||[]).find(r=>r.id===e.dataset.id);if(!r)return;const kind=e.dataset.kind==='sub'?'sub':'bill';
-    undoable(`${r.desc} moved to your ${kind==='bill'?'bills':'subscriptions'}`,()=>{S.subs.push({id:uid(),name:r.desc,emoji:catOf(r)[1],amount:r.amount,cycle:r.cycle==='weekly'?'weekly':'monthly',next:r.next,cat:kind==='bill'?'Other bill':'Other',kind,cut:false,vary:false});
-      g.recurring=g.recurring.filter(x=>x.id!==r.id);rollSubs()})},
   switchkind:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);x.kind=isBill(x)?'sub':'bill';if(x.kind==='bill')x.cut=false;x.cat=x.kind==='bill'?'Other bill':'Other';S.billTab=x.kind==='bill'?'bills':'subs';done('Moved to '+(x.kind==='bill'?'bills':'subscriptions'))},
   editsub:e=>subSheet(S.subs.find(s=>s.id===e.dataset.id)),
-  delsub:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);undoable((x?x.name:'It')+' deleted',()=>{S.subs=S.subs.filter(s=>s.id!==e.dataset.id)})},
-  openspend:e=>{const x=S.money.spends.find(x=>x.id===e.dataset.id);if(x)spendSheet(x)},
-  sharemonth:()=>{const c=safeCalc();if(c)shareText(monthShareText(c))},
-  undo:()=>{if(!_undo)return;S=JSON.parse(_undo.snap);openGroup=_undo.og;_undo=null;save();closeSheet();render();toast('Restored ✓')},
+  delsub:e=>{ask('Delete this?',()=>{S.subs=S.subs.filter(s=>s.id!==e.dataset.id);done('Deleted')})},
   newgoal:()=>goalSheet(), editgoal:e=>goalSheet(S.goals.find(g=>g.id===e.dataset.id)),
-  delgoal:e=>{undoable('Goal deleted',()=>{S.goals=S.goals.filter(g=>g.id!==e.dataset.id)})},
+  delgoal:e=>{ask('Delete this goal?',()=>{S.goals=S.goals.filter(g=>g.id!==e.dataset.id);done('Goal deleted')})},
   addmoney:e=>moneySheet(S.goals.find(g=>g.id===e.dataset.id)),
   sharegoal:e=>shareGoal(S.goals.find(g=>g.id===e.dataset.id)),
   fill:e=>{$('#sheet [name=amt]').value=e.dataset.v},
@@ -1263,11 +1129,11 @@ const A={
   opengroup:e=>{openGroup=e.dataset.id;render();scrollTo(0,0)},
   closegroup:()=>{openGroup=null;render()},
   newexp:()=>expSheet(S.groups.find(g=>g.id===openGroup)),
-  delexp:e=>{undoable('Expense removed',()=>{const g=S.groups.find(g=>g.id===openGroup);g.expenses=g.expenses.filter(x=>x.id!==e.dataset.id)})},
+  delexp:e=>{ask('Remove this expense?',()=>{const g=S.groups.find(g=>g.id===openGroup);g.expenses=g.expenses.filter(x=>x.id!==e.dataset.id);done('Removed')})},
   markpaid:e=>{const g=S.groups.find(g=>g.id===openGroup);const x=settle(balances(g))[+e.dataset.i];if(!x)return;g.expenses.push({id:uid(),desc:'Settle up',amount:x.amount,paidBy:x.from,among:[x.to],date:iso(today()),settle:true});done('Marked as paid 💸')},
   setbal:()=>balSheet(),
   opengroupfrom:e=>{tab='split';openGroup=e.dataset.id;render();scrollTo(0,0)}, spent:()=>spentSheet(),
-  delspend:e=>{undoable('Spend removed',()=>{S.money.spends=S.money.spends.filter(x=>x.id!==e.dataset.id)})},
+  delspend:e=>{ask('Remove this spend?',()=>{S.money.spends=S.money.spends.filter(x=>x.id!==e.dataset.id);done('Removed')},'Remove')},
   meal:()=>mealSheet(),
   ppl:e=>{const i=$('#sheet [name=people]');i.value=Math.max(1,Math.min(50,(+i.value||1)+(+e.dataset.v)));mealCalc()},
   addcover:()=>{const i=$('#sheet [name=cover]'),v=i.value.trim();if(!v)return;const n=+$('#sheet [name=people]').value||1;if(mealCover.length>=n-1){toast('Add more people first');return}mealCover.push(v);i.value='';mealCalc()},
@@ -1297,10 +1163,10 @@ const A={
   rmperson:e=>{const g=S.groups.find(g=>g.id===openGroup),p=e.dataset.p,v=balances(g)[p]||0;
     if(Math.abs(v)>.005){toast(p+' needs to settle up first ('+money(Math.abs(v))+')');return}
     ask('Remove '+p+' from '+g.name+'?',()=>{g.people=g.people.filter(x=>x!==p);(g.recurring||[]).forEach(r=>r.among=r.among.filter(x=>x!==p));g.recurring=(g.recurring||[]).filter(r=>r.among.length);(g.recurring||[]).forEach(r=>{if(!g.people.includes(r.paidBy))r.paidBy=ME});save();render();editGroupSheet(g);toast(p+' removed')},'Remove')},
-  delrec:e=>{undoable('Stopped. Past bills are kept',()=>{const g=S.groups.find(g=>g.id===openGroup);g.recurring=(g.recurring||[]).filter(r=>r.id!==e.dataset.id)})},
+  delrec:e=>{ask('Stop this repeating?',()=>{const g=S.groups.find(g=>g.id===openGroup);g.recurring=(g.recurring||[]).filter(r=>r.id!==e.dataset.id);done('Stopped. Past bills are kept')},'Stop repeating')},
   shareone:e=>{const g=S.groups.find(g=>g.id===openGroup);const x=settle(balances(g))[+e.dataset.i];if(!x)return;shareText(`${x.from===ME?'I owe':x.from+' owes'} ${x.to===ME?'me':x.to} ${money(x.amount)} · ${g.emoji} ${g.name}`+(CONFIG.SITE_URL?`\n\nSorted with Brassic: ${CONFIG.SITE_URL}`:''))},
   sharegroup:()=>shareText(groupSummary(S.groups.find(g=>g.id===openGroup))),
-  delgroup:()=>{ask('Delete this group and all its expenses?',()=>{undoable('Group deleted',()=>{S.groups=S.groups.filter(g=>g.id!==openGroup);openGroup=null})})},
+  delgroup:()=>{ask('Delete this group and all its expenses?',()=>{S.groups=S.groups.filter(g=>g.id!==openGroup);openGroup=null;done('Group deleted')})},
   ics:()=>{download('brassic-subscriptions.ics',makeICS(),'text/calendar');toast('Open the file to add to your calendar')},
   accent:e=>{if(!S.pro){proSheet('Themes');return}S.accent=e.dataset.v;save();render();settingsSheet()},
   backup:()=>{download('brassic-backup-'+iso(today())+'.json',JSON.stringify(S),'application/json');toast('Backup saved')},
@@ -1348,7 +1214,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='restorefile')return;con
 document.addEventListener('submit',e=>{
   const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();
   const d=Object.fromEntries(new FormData(f));
-  if(k==='onboard'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));S.onboarded=true;pendingInstall=!BI.standalone()&&!S.installPrompted;S.installPrompted=true;save();render();setTimeout(startSheet,350);return}
+  if(k==='onboard'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));S.onboarded=true;const ask=!BI.standalone()&&!S.installPrompted;S.installPrompted=true;save();render();if(ask)setTimeout(installSheet,700);return}
   if(k==='settings'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));if(S.money&&S.money.incomes&&S.money.incomes[0])S.money.incomes[0].day=S.payday;done('Saved');return}
   if(k==='sub'){const o={name:d.name.trim(),emoji:d.emoji||'✨',amount:r2(d.amount),cycle:d.cycle,next:d.next,cat:d.cat,cut:d.kind==='bill'?false:!!d.cut,kind:d.kind==='bill'?'bill':'sub',vary:d.kind==='bill'&&!!d.vary};
     const id=f.dataset.id;if(id)Object.assign(S.subs.find(s=>s.id===id),o);else S.subs.push({id:uid(),...o});S.billTab=o.kind==='bill'?'bills':'subs';rollSubs();done(id?'Saved':'Added '+o.name);return}
@@ -1364,38 +1230,16 @@ document.addEventListener('submit',e=>{
       rollRecurring();done(start<=iso(today())?'Added. It will repeat every '+(d.cycle==='weekly'?'week':'month'):'Set up. First one on '+nice(start));return}
     const dt=d.date||iso(today());g.expenses.push({id:uid(),desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,date:dt});done(dt>iso(today())?'Added for '+nice(dt):'Expense added');return}
   if(k==='meal')return;
-  if(k==='tosplitnew'){const x=S.subs.find(s=>s.id===f.dataset.id);if(!x)return;const people=[ME,...[...new Set((d.people||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^(you|me)$/i.test(s)))].slice(0,19)];
-    if(people.length<2){toast('Add who you share it with');return}if(!splitLimit(true))return;
-    undoable(`${x.name} split with ${(d.name||'House').trim()}`,()=>{const g={id:uid(),name:(d.name||'House').trim().slice(0,30)||'House',emoji:'🏠',people,expenses:[]};S.groups.push(g);subToGroup(x,g);rollRecurring()});return}
-  if(k==='scanadd'){if(!scanRes)return;const fd=new FormData(f),picks=fd.getAll('pick').map(Number);let n=0;
-    if(!S.pro&&picks.length>FREE_SCAN_ADD){proSheet('Adding everything in one tap');return}
-    let pwN=0;if(S.pro&&scanRes.pw){fd.getAll('pw').forEach(i=>{const x=scanRes.pw.rises[+i];const m=x&&S.subs.find(s=>s.id===x.id);if(m){m.hist=(m.hist||[]).concat({d:iso(today()),from:m.amount,to:x.to});m.amount=x.to;pwN++}});
-      const rm=fd.getAll('pwrm');if(rm.length){S.subs=S.subs.filter(s=>!rm.includes(s.id));pwN+=rm.length}}
-    S.lastScan=iso(today());
-    const isSplit=i=>{const v=d['k'+i]||'';return v==='newgroup'||v.startsWith('g:')},splits=picks.filter(isSplit);let newG=null,nSplit=0;const gNames=new Set();
-    if(splits.length){
-      if(!S.pro&&recCount()+splits.length>FREE_RECURRING){proSheet('More repeating split bills');return}
-      if(splits.some(i=>d['k'+i]==='newgroup')){const people=[ME,...[...new Set((d.ngpeople||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^(you|me)$/i.test(s)))].slice(0,19)];
-        if(people.length<2){toast('Add who you share it with');const ng=$('#newgrp [name=ngpeople]');if(ng){ng.scrollIntoView({block:'center'});ng.focus()}return}
-        if(!S.pro&&S.groups.length>=FREE_GROUPS){proSheet('More groups');return}
-        newG={id:uid(),name:(d.ngname||'House').trim().slice(0,30)||'House',emoji:'🏠',people,expenses:[]};S.groups.push(newG)}}
-    picks.forEach(i=>{const x=scanRes.found[i];if(!x)return;
-      if(isSplit(i)){const v=d['k'+i],g=v==='newgroup'?newG:S.groups.find(g=>'g:'+g.id===v);if(!g)return;const desc=(d['n'+i]||x.name).trim().slice(0,40)||x.name;g.recurring=g.recurring||[];
-        // yearly payments can't repeat monthly, so they go in once, on the date they're next due
-        if(x.cycle==='yearly')g.expenses.push({id:uid(),desc,cat:guessCat(desc),amount:x.amount,paidBy:ME,among:g.people.slice(),date:x.next});
-        else g.recurring.push({id:uid(),desc,cat:guessCat(desc),amount:x.amount,paidBy:ME,among:g.people.slice(),cycle:x.cycle==='weekly'?'weekly':'monthly',next:x.next,day:parse(x.next).getDate()});
-        nSplit++;gNames.add(g.name);return}
-      const kind=d['k'+i]==='sub'?'sub':'bill';
+  if(k==='scanadd'){if(!scanRes)return;const picks=new FormData(f).getAll('pick').map(Number);let n=0;
+    picks.forEach(i=>{const x=scanRes.found[i];if(!x)return;const kind=d['k'+i]==='sub'?'sub':'bill';
       S.subs.push({id:uid(),name:(d['n'+i]||x.name).trim().slice(0,40)||x.name,emoji:x.emoji,amount:x.amount,cycle:x.cycle,next:x.next,cat:kind===x.kind?x.cat:(kind==='bill'?'Other bill':'Other'),cut:false,kind,vary:!!x.vary});n++});
-    let extra='';const ticks=new FormData(f).getAll('inc').map(i=>(scanRes.incoming||[])[+i]).filter(Boolean).sort((a,b)=>b.monthly-a.monthly);if(d.setpay&&ticks.length){S.money=S.money||{};S.money.incomes=ticks.slice(0,3).map(x=>({name:x.likely?'Pay':x.name.slice(0,24),amount:x.monthly,day:Math.min(31,Math.max(1,x.day))}));if(ticks.length>3)S.money.incomes[2].amount=Math.round(ticks.slice(2).reduce((a,x)=>a+x.monthly,0)*100)/100;S.payday=S.money.incomes[0].day;extra=' and set up your pay'}
-    const splitMsg=nSplit?`${n?', ':' '}${nSplit} split with ${[...gNames].join(' & ')}`:'';if(nSplit){rollRecurring()}
-    scanRes=null;rollSubs();S.billTab='bills';tab=inSetup?'home':'subs';if(inSetup)setTimeout(afterSetup,1200);done(n||pwN||nSplit?`${n?'Added '+n:nSplit?'Added':'Updated'}${splitMsg}${pwN&&(n||nSplit)?', updated '+pwN:pwN&&!n&&!nSplit?' '+pwN:''}${extra} 🎉`:(extra?'Set up your pay':'Nothing added'));return}
+    let extra='';const ticks=new FormData(f).getAll('inc').map(i=>(scanRes.incoming||[])[+i]).filter(Boolean).sort((a,b)=>b.monthly-a.monthly);if(d.setpay&&ticks.length){S.money=S.money||{};S.money.incomes=ticks.slice(0,3).map(x=>({name:x.name.slice(0,24),amount:x.monthly,day:Math.min(31,Math.max(1,x.day))}));if(ticks.length>3)S.money.incomes[2].amount=Math.round(ticks.slice(2).reduce((a,x)=>a+x.monthly,0)*100)/100;S.payday=S.money.incomes[0].day;extra=' and set up your pay'}
+    scanRes=null;rollSubs();S.billTab='bills';tab='subs';done(n?`Added ${n}${extra} 🎉`:(extra?'Set up your pay':'Nothing added'));return}
   if(k==='bal'){const inc=[0,1,2].map(i=>({name:(d['n'+i]||'').trim()||(i?'Income':'Pay'),amount:r2(d['a'+i]),day:Math.min(31,Math.max(1,Math.floor(+d['d'+i]||0)))})).filter((x,i)=>x.amount>0&&(i===0||+d['d'+i]>0));
     if(!inc.length){toast('Add your pay first');return}S.money.incomes=inc;S.payday=inc[0].day;S.money.buffer=Math.max(0,r2(d.buffer));S.money.goals=!!d.goals;S.money.spends=S.money.spends.filter(x=>daysUntil(x.date)>-100);
     {const ps=iso(periodStart(payPeriodEnd()));S.money.spends=S.money.spends.filter(x=>!(x.pre&&x.date>=ps));const a=r2(d.already);if(a>0)S.money.spends.push({id:uid(),amt:a,note:'Spent before tracking',date:ps,pre:true})}
     tab='spend';done('Saved');return}
-  if(k==='spent'){const note=(d.note||'').trim();S.money.spends.push({id:uid(),amt:r2(d.amt),note,cat:SCAT[d.cat]&&!(d.cat==='other'&&note&&spendCat(note)!=='other')?d.cat:spendCat(note),date:iso(today())});done('−'+money(r2(d.amt))+' logged');return}
-  if(k==='spendcat'){const x=S.money.spends.find(x=>x.id===f.dataset.id);if(x&&SCAT[d.cat])x.cat=d.cat;done('Saved');return}
+  if(k==='spent'){S.money.spends.push({id:uid(),amt:r2(d.amt),note:(d.note||'').trim(),date:iso(today())});done('−'+money(r2(d.amt))+' logged');return}
   if(k==='rec'){const g=S.groups.find(g=>g.id===openGroup),r=(g.recurring||[]).find(r=>r.id===f.dataset.id);const among=new FormData(f).getAll('among');if(!among.length){toast('Pick at least one person');return}
     Object.assign(r,{desc:d.desc.trim(),cat:d.cat||guessCat(d.desc),amount:r2(d.amount),paidBy:d.paidBy,among,cycle:d.cycle==='weekly'?'weekly':'monthly',next:d.next,day:parse(d.next).getDate()});
     const L=recLatest(g,r);let msg='Saved. Changes apply from '+nice(r.next);

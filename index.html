@@ -149,13 +149,13 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
     <div class="feat">
       <div><span class="tag" style="background:rgba(198,244,50,.15);color:var(--acc)">🔍 Statement scan · New</span><h3>Find every bill in seconds.</h3>
       <p>Pick a PDF or CSV statement and Brassic spots everything that repeats: rent, credit cards, car insurance, phone contracts, Netflix, the gym. It finds your pay too. Tick what you want, and you're set up.</p>
-      <ul><li>Works with PDF and CSV statements from UK banks</li><li>Finds your pay, even when the name changes each month</li><li>Spots credit cards and bills that change amount</li><li>Missed one? See every other payment and tick it in</li><li>Read on your phone. Never uploaded, never saved</li></ul></div>
+      <ul><li>Works with PDF and CSV statements from UK banks</li><li>Finds your pay, even when the name changes each month</li><li>Spots credit cards and bills that change amount</li><li>Missed one? See every other payment and tick it in</li><li>Shared bill? Split it with your housemates straight away</li><li>Read on your phone. Never uploaded, never saved</li></ul></div>
       <div class="shot s2"><img src="shot-scan.jpg" alt="Brassic statement scan results showing pay found and regular payments ticked" width="585" height="1266" loading="lazy"></div>
     </div>
     <div class="feat">
       <div><span class="tag" style="background:rgba(198,244,50,.15);color:var(--acc)">💷 Safe to spend</span><h3>"Can I afford this?" Answered.</h3>
       <p>Brassic takes your pay, subtracts your bills, subscriptions, your share of the rent and your goal savings, then shows your spending money for the month and what you can spend each day until payday.</p>
-      <ul><li>One clear number: £ a day until payday</li><li>Your whole month at a glance: in, bills, spent, left</li><li>Log spending in two taps, and the number keeps up</li><li>Your share of meals out and shared shops counts automatically</li><li>Add a student loan or side job too</li></ul></div>
+      <ul><li>One clear number: £ a day until payday</li><li>Your whole month at a glance: in, bills, spent, left</li><li>Log spending in two taps, and the number keeps up</li><li>See where it went: food, travel, going out, shopping</li><li>Your share of meals out and shared shops counts automatically</li><li>Add a student loan or side job too</li></ul></div>
       <div class="shot s2"><img src="shot-spend.jpg" alt="Brassic safe to spend screen showing a daily amount until payday" width="585" height="1266" loading="lazy"></div>
     </div>
     <div class="feat">
@@ -179,7 +179,7 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
     <div class="feat">
       <div><span class="tag" style="background:rgba(198,244,50,.15);color:var(--acc)">🧾 Split bills</span><h3>No more "who owes who?"</h3>
       <p>One group for the whole house: rent, bills, wifi, the big shop, takeaways. Brassic works out the fewest payments to square everyone up, and repeating bills add themselves every month.</p>
-      <ul><li>Rent and bills repeat automatically</li><li>Tap a housemate to see exactly what they owe, bill by bill</li><li>Mark single bills as paid, or settle everything at once</li><li>Send anyone their share in one tap. Your mates don't need the app</li></ul></div>
+      <ul><li>Rent and bills repeat automatically</li><li>Tap a housemate to see exactly what they owe, bill by bill</li><li>Mark single bills as paid, or settle everything at once</li><li>Paying a house bill yourself? Move it from your bills into the group in a tap</li><li>Send anyone their share in one tap. Your mates don't need the app</li></ul></div>
       <div class="shot s2"><img src="shot-person.jpg" alt="Brassic breakdown of what one housemate owes, bill by bill" width="585" height="1266" loading="lazy"></div>
     </div>
   </div>
@@ -194,20 +194,21 @@ nav.top .btn{padding:10px 16px;min-height:44px;font-size:15px;border-radius:14px
 .mcard h3{font-size:19px;font-weight:900;margin-bottom:6px}
 .mcard p{color:var(--mute);margin:0;font-size:16px}
 .thumbs{display:flex;gap:14px;justify-content:center;margin:0 0 34px;flex-wrap:wrap}
-.thumbs img{width:min(210px,40vw);height:auto;border-radius:28px;border:6px solid #23232e;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.thumbs img{width:min(200px,40vw);height:auto;border-radius:28px;border:6px solid #23232e;box-shadow:0 20px 50px rgba(0,0,0,.45)}
 @media(max-width:860px){.moregrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.thumbs img:nth-child(3){display:none}}
 @media(max-width:520px){.moregrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="more wrap">
   <h2>Plus all the little things.</h2>
-  <div class="thumbs"><img src="shot-meal.jpg" alt="Brassic quick bill split for a meal out" width="585" height="1266" loading="lazy"><img src="shot-goals.jpg" alt="Brassic savings goals with progress rings" width="585" height="1266" loading="lazy"></div>
+  <div class="thumbs"><img src="shot-where.jpg" alt="Brassic breakdown of where your money went by category" width="585" height="1266" loading="lazy"><img src="shot-meal.jpg" alt="Brassic quick bill split for a meal out" width="585" height="1266" loading="lazy"><img src="shot-goals.jpg" alt="Brassic savings goals with progress rings" width="585" height="1266" loading="lazy"></div>
   <div class="moregrid">
+    <div class="mcard"><div class="e">📊</div><h3>Where it went</h3><p>Every spend gets a category, so you can see what's really eating your money this month.</p></div>
     <div class="mcard"><div class="e">🍽️</div><h3>Quick bill split</h3><p>Out for dinner? Add the bill and service, cover a mate's birthday meal, and track who's paid you back.</p></div>
     <div class="mcard"><div class="e">🎯</div><h3>Savings goals</h3><p>Festival tickets, a laptop, a safety net. Brassic tells you how much to put away each week.</p></div>
     <div class="mcard"><div class="e">📲</div><h3>Works like an app</h3><p>Add it to your home screen. Opens full screen, fast, and works offline.</p></div>
-    <div class="mcard"><div class="e">📊</div><h3>Export to Excel</h3><p>Everything in a tidy spreadsheet for Excel or Google Sheets. <b>Pro</b></p></div>
-    <div class="mcard"><div class="e">🎨</div><h3>Colour themes</h3><p>Make it yours with a different accent colour. <b>Pro</b></p></div>
-    <div class="mcard"><div class="e">💾</div><h3>Backup and restore</h3><p>Save a backup file and move to a new phone whenever you like.</p></div>
+    <div class="mcard"><div class="e">📤</div><h3>Export and themes</h3><p>Everything in a tidy spreadsheet for Excel or Google Sheets, plus colour themes. <b>Pro</b></p></div>
+    <div class="mcard"><div class="e">↩️</div><h3>Undo and backup</h3><p>Deleted something by mistake? Undo it. Moving phone? Back up and restore in seconds.</p></div>
   </div>
 </section>
 
@@ -282,7 +283,8 @@ details p{color:var(--mute);margin:12px 0 0}
 <section class="faq wrap" id="faq">
   <h2>Questions</h2>
   <details><summary>Do I need to download it from an app store?</summary><p>No. Open Brassic in your phone's browser, then add it to your home screen. On Android, tap the ⋮ menu and choose "Install app" or "Add to Home screen". On iPhone, tap Share, then "Add to Home Screen". It opens full screen and works offline, just like a normal app.</p></details>
-  <details><summary>How does the statement scan work?</summary><p>Download a statement from your bank as a PDF or CSV file (two or three months works best). In Brassic, go to Bills, tap 🔍 and pick the file. Brassic reads it on your phone, finds the payments that repeat and your pay, and you tick what you want to keep. Free adds 5 at a time. Pro adds everything in one tap.</p></details>
+  <details><summary>How does the statement scan work?</summary><p>Download a statement from your bank as a PDF or CSV file (two or three months works best). You can do it when you first open Brassic, or any time from Bills (tap 🔍). Brassic reads it on your phone, finds the payments that repeat and your pay, and shows you a quick summary to add in one tap. Free adds 5 at a time. Pro adds everything in one tap.</p></details>
+  <details><summary>Can I split a bill I found in my statement?</summary><p>Yes. In the scan results, change a payment from "Bill" to one of your split groups (or make a new one). You can also move any bill into a group later, or back again. It's one or the other, never both, so it's never counted twice, and only your share counts in Safe to spend.</p></details>
   <details><summary>Is it safe to scan my bank statement?</summary><p>Yes. The file is read by your phone, inside Brassic, and is never sent anywhere. Brassic has no server that receives your data. Once you've ticked what you want, the statement is forgotten, and only those items are saved, on your phone.</p></details>
   <details><summary>Which banks does it work with?</summary><p>Brassic reads PDF and CSV statements and is built for the layouts used by the big UK banks, including Lloyds, NatWest, Barclays, HSBC, Nationwide, Monzo, Starling and Revolut. If your statement doesn't read properly, tap "Show layout to send us". It shows how the file is laid out with every name and number blanked out, so we can add your bank. Scanned or photographed statements can't be read.</p></details>
   <details><summary>Does Brassic connect to my bank?</summary><p>No, never. You either scan a statement you've downloaded yourself or add things by hand. Your money data is not shared with anyone, and we can't see it.</p></details>

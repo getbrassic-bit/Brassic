@@ -58,6 +58,12 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .dslide{flex:0 0 100%;scroll-snap-align:center;display:flex}.dslide>.dcost{margin-top:0;flex:1;display:flex;flex-direction:column}
 .ddots{display:flex;justify-content:center;gap:7px;margin-top:10px}.ddots button{width:7px;height:7px;border-radius:9px;border:0;padding:0;background:var(--line);transition:width .25s,background .25s;cursor:pointer}.ddots button.on{width:20px;background:var(--acc)}
 .dnext{margin-top:auto;padding-top:14px;background:none;border:0;color:var(--acc);font:800 15px/1.2 inherit;text-align:left;cursor:pointer}
+.dcost.own,.dcost.cost{position:relative;overflow:hidden;background:var(--acc)!important;color:var(--ink)}.dcost.cost{background:var(--coral)!important;color:#fff}
+.dcost.own:after,.dcost.cost:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.14);right:-70px;top:-80px;pointer-events:none}
+.dcost.own .dk,.dcost.own .dsub,.dcost.own .dkey,.dcost.own .dtiles span,.dcost.cost .dk,.dcost.cost .dsub,.dcost.cost .dkey,.dcost.cost .dtiles span{color:inherit;opacity:.78}
+.dcost.own .dsub b,.dcost.cost .dsub b{color:inherit}.dcost.own .dtiles div{background:rgba(13,13,18,.1)}.dcost.cost .dtiles div{background:rgba(13,13,18,.14)}
+.dcost.cost .dbar i{background:rgba(13,13,18,.75)}.dcost.cost .dbar i.int{background:#fff}.dcost.cost .dkey i{background:rgba(13,13,18,.75)}.dcost.cost .dkey i.int{background:#fff}
+.dcost.own .dnext{color:var(--ink);text-decoration:underline;text-underline-offset:3px}.dcost>*{position:relative;z-index:1}
 .backbtn{background:none;border:0;color:var(--mute);font:700 15px/1 inherit;padding:6px 0 2px;cursor:pointer}
 .xslider{background:rgba(255,255,255,.06);border-radius:18px;padding:14px 16px;margin-top:6px}.xslider input{width:100%;accent-color:var(--acc);height:28px}.xout{margin-top:8px;font-weight:600;line-height:1.45}
 .hero .htog{position:absolute;z-index:3;top:16px;right:16px;display:flex;background:rgba(13,13,18,.12);border-radius:99px;padding:3px;gap:2px}
@@ -795,14 +801,14 @@ function debtsView(){
   const D=debtsOf();let h='';
   if(!D.length)return h+`<div class="empty" style="margin-top:16px"><div class="e">💳</div><b>What's your debt really costing you?</b><p>Add a credit card, loan, car finance, overdraft or buy now pay later. Brassic shows how much interest you'll pay, when you'll be free, and how much paying a bit more would save.</p><button class="btn" data-act="newdebt">+ Add a debt</button></div>`;
   const T=debtTotals();
-  const COLS=['#f2f2f7','#8b7cff','#5ad1ff','#ffb347','#c6f432','#ff8fd0'];const top=D.reduce((a,d)=>!a||(+d.apr||0)>(+a.apr||0)?d:a,null);
-  const owe=`<div class="dcost"><div class="dk">You owe</div><div class="big dbig">${m0(T.balR)}</div><p class="dsub">across ${T.n} debt${T.n>1?'s':''}</p>
+  const COLS=['rgba(13,13,18,.88)','rgba(13,13,18,.55)','rgba(13,13,18,.32)','#fff','rgba(255,255,255,.6)','rgba(13,13,18,.18)'];const top=D.reduce((a,d)=>!a||(+d.apr||0)>(+a.apr||0)?d:a,null);
+  const owe=`<div class="dcost own"><div class="dk">You owe</div><div class="big dbig">${m0(T.balR)}</div><p class="dsub">across ${T.n} debt${T.n>1?'s':''}</p>
     <div class="dbar">${D.map((d,i)=>`<i style="--w:${(+d.balance||0)/(T.bal||1)*100}%;background:${COLS[i%6]}"></i>`).join('')}</div>
     <div class="dkey" style="flex-wrap:wrap;row-gap:4px">${D.map((d,i)=>`<span><i style="background:${COLS[i%6]}"></i>${esc(d.name||DEBT_TYPES[d.type][1])} ${m0(d.balance)}</span>`).join('')}</div>
     <div class="dtiles"><div><b>${money(T.pay)}</b><span>you pay<br>a month</span></div><div><b>${(+top.apr||0)}%</b><span>highest APR<br>(${esc(top.name||DEBT_TYPES[top.type][1])})</span></div></div>
     <button class="dnext" data-act="dslide" data-v="1">See what it'll really cost you ›</button></div>`;
-  const cost=T.never?`<div class="dcost"><div class="dk">At your current repayments</div><div class="dbig neg">⚠️ Won't clear</div><p class="dsub">At least one payment doesn't cover its interest, so that balance never goes down. Tap it below to see what would fix it.</p><div class="dtiles"><div><b>${m0(T.balR)}</b><span>owed</span></div><div><b>${money(T.pay)}</b><span>paid a month</span></div></div></div>`
-   :`<div class="dcost"><div class="dk">At your current repayments you'll pay</div><div class="dbig neg" id="dcostbig">${m0(T.intR)}</div><p class="dsub">in interest, on top of the <b>${m0(T.balR)}</b> you owe</p>${costBar(T.balR,T.intR)}
+  const cost=T.never?`<div class="dcost cost"><div class="dk">At your current repayments</div><div class="dbig neg">⚠️ Won't clear</div><p class="dsub">At least one payment doesn't cover its interest, so that balance never goes down. Tap it below to see what would fix it.</p><div class="dtiles"><div><b>${m0(T.balR)}</b><span>owed</span></div><div><b>${money(T.pay)}</b><span>paid a month</span></div></div></div>`
+   :`<div class="dcost cost"><div class="dk">At your current repayments you'll pay</div><div class="dbig" id="dcostbig">${m0(T.intR)}</div><p class="dsub">in interest, on top of the <b>${m0(T.balR)}</b> you owe</p>${costBar(T.balR,T.intR)}
     <div class="dtiles"><div><b>${T.months?shortDur(T.months):'Now'}</b><span>until you're debt-free<br>(${monthLbl(T.end)})</span></div><div><b>${per1(T.balR,T.intR)}</b><span>paid back for every<br>£1 you owe</span></div></div></div>`;
   h+=`<div class="dswipe" id="dswipe" data-noswipe><div class="dslide">${owe}</div><div class="dslide">${cost}</div></div><div class="ddots"><button data-act="dslide" data-v="0" class="on" aria-label="What you owe"></button><button data-act="dslide" data-v="1" aria-label="What it costs"></button></div>`;
   if(!T.never){const bx=bestExtra();if(bx)h+=`<button class="dtip" data-act="debtview" data-id="${bx.d.id}"><span style="font-size:24px">💡</span><span class="grow">Pay <b>£25 more</b> a month on ${esc(bx.d.name)} and save <b class="pos">${m0(bx.sv)}</b>${bx.ms>0?`, debt-free <b>${shortDur(bx.ms)} sooner</b>`:''}.</span><span class="pos" style="font-size:20px">›</span></button>`}
@@ -817,14 +823,14 @@ function debtsView(){
   return h}
 function debtSheet(id){const d=debtsOf().find(x=>x.id===id);if(!d)return;const T=DEBT_TYPES[d.type]||DEBT_TYPES.card,s=debtSim(d),bal=+d.balance||0,od=!(+d.payment)&&d.type==='overdraft';
   let h=`<h3>${T[0]} ${esc(d.name||T[1])}</h3><p class="sub">${money(bal)} owed · ${(+d.apr||0)}% APR${+d.payment?' · '+money(+d.payment)+' a month':''}</p>${d.est?`<p class="muted" style="font-size:13px;margin-top:4px">Balance estimated from your payments since you last updated it. Tap <b>Update balance</b> to use the real figure.</p>`:''}`;
-  if(od){const m=bal*(+d.apr||0)/1200;h+=`<div class="dcost"><div class="dk">Staying in this overdraft costs</div><div class="big dbig neg">${m0(m*12)}</div><p class="dsub">a year in interest. That's about <b>${money(m)}</b> every month.</p></div>`}
-  else if(s.never)h+=`<div class="dcost"><div class="dk">At ${money(+d.payment)} a month</div><div class="dbig neg">⚠️ Never clears</div><p class="dsub">Interest adds about <b>${money(s.monthlyInt||0)}</b> a month, which is more than you pay, so the balance never goes down.</p></div>`;
-  else h+=`<div class="dcost"><div class="dk">At your current repayments this costs you</div><div class="big dbig">${m0(Math.round(bal)+Math.round(s.interest))}</div><p class="dsub">That's <b class="neg">${m0(s.interest)} in interest</b> on top of what you owe.</p>${costBar(Math.round(bal),Math.round(s.interest))}
+  if(od){const m=bal*(+d.apr||0)/1200;h+=`<div class="dcost cost"><div class="dk">Staying in this overdraft costs</div><div class="big dbig">${m0(m*12)}</div><p class="dsub">a year in interest. That's about <b>${money(m)}</b> every month.</p></div>`}
+  else if(s.never)h+=`<div class="dcost cost"><div class="dk">At ${money(+d.payment)} a month</div><div class="dbig">⚠️ Never clears</div><p class="dsub">Interest adds about <b>${money(s.monthlyInt||0)}</b> a month, which is more than you pay, so the balance never goes down.</p></div>`;
+  else h+=`<div class="dcost cost"><div class="dk">At your current repayments this costs you</div><div class="big dbig">${m0(Math.round(bal)+Math.round(s.interest))}</div><p class="dsub">That's <b>${m0(s.interest)} in interest</b> on top of what you owe.</p>${costBar(Math.round(bal),Math.round(s.interest))}
     <div class="dtiles"><div><b>${shortDur(s.months)}</b><span>to pay off<br>(${monthLbl(s.end)})</span></div><div><b>${per1(Math.round(bal),Math.round(s.interest))}</b><span>paid back for every<br>£1 you owe</span></div></div></div>`;
   if(!od){const x0=s.never?Math.ceil(((s.monthlyInt||0)-(+d.payment)+10)/5)*5:25,w=debtSim(d,x0);
     h+=`<h2 style="margin-top:20px">Pay a bit more?</h2>`;
     if(S.pro)h+=`<div class="xslider"><input type="range" name="dxtra" data-id="${d.id}" min="0" max="${Math.max(200,Math.ceil((+d.payment||50)*2/10)*10)}" step="5" value="0" aria-label="Extra payment per month"><div id="xout">${xtraText(d,0)}</div></div>`;
-    else h+=`<div class="xslider"><div class="xout">${w.never?'':`Paying <b>${m0(x0)} more</b> a month would ${s.never?`clear it by <b>${monthLbl(w.end)}</b>`:`save you <b class="pos">${m0(s.interest-w.interest)}</b> and clear it <b>${shortDur(s.months-w.months)} sooner</b>`}.`}</div><button class="btn ghost" data-act="pro" style="margin-top:10px">💎 Try your own amounts with Pro</button></div>`;
+    else h+=`<div class="xslider"><div class="xout">${w.never?'':`Paying <b>${m0(x0)} more</b> a month would ${s.never?`clear it by <b>${monthLbl(w.end)}</b>`:`save you <b class="pos">${m0(s.interest-w.interest)}</b> and clear it <b>${shortDur(s.months-w.months)} sooner</b>`}.`}</div>${w.never?'':applyBtn(d,x0)}<button class="btn ghost" data-act="pro" style="margin-top:10px">💎 Try your own amounts with Pro</button></div>`;
     if(d.type==='card'&&!s.never){const m=debtSim(d,0,'min');if(!m.never&&m.months>s.months)h+=`<div class="dtrap">😬 <b>Only paying the minimum?</b> It would take <b class="neg">${shortDur(m.months)}</b> and cost <b class="neg">${m0(m.interest)}</b> in interest.</div>`}}
   if(d.promoEnd){const pe=daysUntil(d.promoEnd);h+=`<div class="dtrap">⏰ <b>0% deal</b> ${pe>0?`ends ${nice(d.promoEnd)} (in ${pe} day${pe>1?'s':''}). After that, ${(+d.apr||0)}% APR applies to what's left.`:`ended ${nice(d.promoEnd)}. ${(+d.apr||0)}% APR now applies.`}</div>`}
   h+=`<div class="btns" style="margin-top:18px"><button class="btn" data-act="debtbal" data-id="${d.id}" style="flex:1.3">Update balance</button><button class="btn ghost" data-act="editdebt" data-id="${d.id}">Edit</button></div><button class="btn danger" data-act="deldebt" data-id="${d.id}" style="margin-top:10px">Delete debt</button>`;
@@ -833,9 +839,9 @@ function debtSheet(id){const d=debtsOf().find(x=>x.id===id);if(!d)return;const T
 function xtraText(d,x){x=+x||0;const base=debtSim(d),w=debtSim(d,x);
   if(!x)return `<p class="xhint">${base.never?'Slide to see what it would take to clear it.':'Slide to see what paying more would save you.'}</p>`;
   if(w.never)return `<p class="xhint">+${money(x)} a month still doesn't cover the interest. Keep going.</p>`;
-  if(base.never)return `<p class="xhint">With <b>+${money(x)}</b> a month</p><div class="dtiles"><div><b class="pos">${monthLbl(w.end)}</b><span>debt-free</span></div><div><b>${m0(w.interest)}</b><span>interest</span></div></div>`;
+  if(base.never)return `<p class="xhint">With <b>+${money(x)}</b> a month</p><div class="dtiles"><div><b class="pos">${monthLbl(w.end)}</b><span>debt-free</span></div><div><b>${m0(w.interest)}</b><span>interest</span></div></div>${applyBtn(d,x)}`;
   const ms=Math.max(0,base.months-w.months),sv=Math.max(0,base.interest-w.interest);
-  return `<p class="xhint">With <b>+${money(x)}</b> a month (${money((+d.payment||0)+x)} total)</p><div class="dtiles"><div><b class="pos">${m0(sv)}</b><span>saved in interest</span></div><div><b class="pos">${shortDur(ms)||'0 months'}</b><span>sooner · free by ${monthLbl(w.end)}</span></div></div>`}
+  return `<p class="xhint">With <b>+${money(x)}</b> a month (${money((+d.payment||0)+x)} total)</p><div class="dtiles"><div><b class="pos">${m0(sv)}</b><span>saved in interest</span></div><div><b class="pos">${shortDur(ms)||'0 months'}</b><span>sooner · free by ${monthLbl(w.end)}</span></div></div>${applyBtn(d,x)}`}
 document.addEventListener('input',e=>{if(e.target.name!=='dxtra')return;const d=debtsOf().find(x=>x.id===e.target.dataset.id);const o=$('#xout');if(d&&o)o.innerHTML=xtraText(d,e.target.value)});
 function debtForm(id,pre){const d=id?debtsOf().find(x=>x.id===id):null;if(!d&&!S.pro&&debtsOf().length>=FREE_DEBTS){proSheet('More than one debt');return}
   const fb=!d&&pre&&pre.bill?S.subs.find(s=>s.id===pre.bill):null;
@@ -892,6 +898,12 @@ function rollDebts(){const t=today();debtsOf().forEach(d=>{const pay=+d.payment|
   if(n){d.balance=r2(B);d.asOf=iso(t);d.est=true}})}
 /* the bill is the monthly payment: change one and the other follows */
 function syncDebtFromBill(b){if(!b)return;const d=debtsOf().find(x=>x.billId===b.id);if(!d)return;if(!isBill(b)){d.billId='';return}d.payment=r2(perMonth(b));d.day=parse(b.next).getDate()}
+
+/* make the "pay a bit more" amount your real monthly payment */
+function applyBtn(d,x){const b=d.billId&&S.subs.find(s=>s.id===d.billId);return `<button type="button" class="btn" data-act="debtapply" data-id="${d.id}" data-x="${x}" style="margin-top:12px">Make ${money((+d.payment||0)+(+x))} my monthly payment</button><p class="muted" style="font-size:12.5px;margin:8px 2px 0;line-height:1.45">${b?`Your ${esc(b.name)} bill goes up by ${money(+x)} too, so Safe to spend drops by ${money(+x)} a month.`:'This debt isn\'t linked to a bill, so Safe to spend won\'t change.'} Remember to change it with your lender too.</p>`}
+function debtApply(id,x){const d=debtsOf().find(y=>y.id===id);x=r2(+x||0);if(!d||!(x>0))return;d.payment=r2((+d.payment||0)+x);
+  const b=d.billId&&S.subs.find(s=>s.id===d.billId);if(b){b.amount=d.payment;b.cycle='monthly'}
+  save();render();debtSheet(d.id);toast(`Now paying ${money(d.payment)} a month 💪`)}
 
 /* ---------- community: one-off Instagram nudge + share ---------- */
 function igNudge(){if(S.igAsked||document.body.classList.contains('sheet')||$('#ign'))return;S.igAsked=1;save();
@@ -1532,7 +1544,7 @@ const A={
     else if(k==='left'){S.spendView='total';save();tab='spend';render();scrollTo(0,0)}
     else{tab='spend';render();scrollTo(0,0);goH(k==='in'?/^Your month/:/^Spent this month/)}},
   sharebrassic:()=>shareBrassic(),
-  dslide:e=>dSlideTo(+e.dataset.v),
+  dslide:e=>dSlideTo(+e.dataset.v),debtapply:e=>debtApply(e.dataset.id,e.dataset.x),
   billtodebt:e=>debtForm(null,{bill:e.dataset.id}),
   billviewdebt:e=>{const d=debtsOf().find(x=>x.billId===e.dataset.id);closeSheet();tab='debts';render();scrollTo(0,0);if(d)setTimeout(()=>debtSheet(d.id),350)},
   newdebt:()=>debtForm(),editdebt:e=>debtForm(e.dataset.id),debtview:e=>debtSheet(e.dataset.id),debtbal:e=>debtBalSheet(e.dataset.id),

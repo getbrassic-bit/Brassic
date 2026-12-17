@@ -279,7 +279,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.25.3-beta'
+  VERSION:'1.25.4-beta'
 };
 /* ============================================================ */
 
@@ -1454,14 +1454,16 @@ function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:
   <div class="pro-list"><div>🔍 Add everything from a statement scan in one tap</div><div>📈 Price watch: spot price rises, forgotten subs and things you meant to cancel</div><div>💳 Unlimited debts, plus the "pay a bit more" planner</div><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
   ${CONFIG.PRO_URL?`<a class="btn" href="${esc(CONFIG.PRO_URL)}" target="_blank" rel="noopener" style="margin-top:16px;text-decoration:none">Get Pro for ${CONFIG.PRO_PRICE}</a>`:`<div class="btn ghost" style="margin-top:16px;opacity:.6">Pro checkout opening soon</div>`}
   ${CONFIG.VERIFY_URL?'<p class="muted" style="text-align:center;margin-top:10px">Pro unlocks on this phone straight after payment.</p>':''}
+  <p style="text-align:center;margin-top:10px"><a href="#" data-act="codesheet">Have a Pro code?</a></p>
 `)}
+function codeSheet(){openSheet(`<h3>🎟️ Have a Pro code?</h3><p class="sub">Type it in exactly as you got it. It looks like BRASS-XXXXX-XX.</p><form data-form="code"><input class="inp" name="code" placeholder="BRASS-XXXXX-XX" autocomplete="off" autocapitalize="characters" spellcheck="false" required style="text-transform:uppercase;letter-spacing:1px"><button class="btn" style="margin-top:12px">Unlock Pro</button></form>`);setTimeout(()=>{const i=$('#sheet [name=code]');if(i)i.focus()},300)}
 
 function settingsSheet(){openSheet(`<h3>Settings</h3><form data-form="settings"><div class="two"><div><label class="f">Name</label><input class="inp" name="name" value="${esc(S.name)}" maxlength="20"></div><div><label class="f">Payday (day of month)</label><input class="inp" name="payday" type="number" min="1" max="31" value="${S.payday}"></div></div><button class="btn" style="margin-top:12px">Save</button></form>
   <label class="f" style="margin-top:22px">Colour theme ${S.pro?'':'(Pro)'}</label><div class="swatches">${ACCENTS.map(c=>`<button data-act="accent" data-v="${c}" style="background:${c}" class="${c===S.accent?'on':''}" aria-label="Theme colour"></button>`).join('')}</div>
   <label class="f" style="margin-top:22px">Your data</label><div class="btns" style="margin-top:0"><button class="btn sm ghost" data-act="backup" style="flex:1">Backup</button><button class="btn sm ghost" data-act="restore" style="flex:1">Restore</button></div><button type="button" class="btn ghost" data-act="scan" style="margin-top:8px">📄 Scan a bank statement</button><button class="btn ghost" data-act="xlsx" style="margin-top:8px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>
   <input type="file" id="restorefile" accept="application/json" hidden>
   <p class="muted" style="margin-top:12px">🔒 Everything you add stays on this device. No account, no bank login, no tracking. Back up now and then, especially before you change phones.</p>
-  ${S.pro?'<p class="muted">💎 Pro unlocked. Thank you!</p>':'<button class="btn" data-act="pro" style="margin-top:8px">💎 Get Brassic Pro</button>'}
+  ${S.pro?'<p class="muted">💎 Pro unlocked. Thank you!</p>':'<button class="btn" data-act="pro" style="margin-top:8px">💎 Get Brassic Pro</button><button class="btn ghost" data-act="codesheet" style="margin-top:8px">🎟️ Have a Pro code?</button>'}
   <label class="f" style="margin-top:22px">Brassic community</label>
   <a class="btn ghost linkbtn" href="https://www.instagram.com/brassicapp/" target="_blank" rel="noopener">📸 Follow @brassicapp on Instagram</a>
   <a class="btn ghost linkbtn" href="mailto:getbrassic@gmail.com?subject=Brassic%20feedback" style="margin-top:8px">💬 Send feedback or ideas</a>
@@ -1557,7 +1559,7 @@ const A={
   deldebt:e=>{undoable('Debt deleted',()=>{const d=debtsOf().find(x=>x.id===e.dataset.id);if(!d)return;S.debts=debtsOf().filter(x=>x!==d);if(d.billId)S.subs=S.subs.filter(s=>!(s.id===d.billId&&s.debtId===d.id))})},
 
   tocal:()=>{tab='subs';openGroup=null;S.billTab='cal';save();if(typeof calOff!=='undefined'){calOff=0;calDay=null}render();scrollTo(0,0)},
-  settings:()=>settingsSheet(), pro:b=>proSheet(b&&b.dataset&&b.dataset.why||''),
+  settings:()=>settingsSheet(),codesheet:()=>codeSheet(), pro:b=>proSheet(b&&b.dataset&&b.dataset.why||''),
   newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),
   calmove:e=>{calOff=Math.max(-12,Math.min(12,calOff+(+e.dataset.v)));calDay=null;render()},
   calpick:e=>{calDay=e.dataset.v;render();setTimeout(()=>{const h=document.querySelector('#swipe h2');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})},30)},
@@ -1777,7 +1779,7 @@ document.addEventListener('submit',e=>{
     rollRecurring();done(msg);return}
   if(k==='editgroup'){const g=S.groups.find(g=>g.id===openGroup);g.name=d.name.trim();g.emoji=d.emoji||g.emoji;
     const add=(d.add||'').split(',').map(x=>x.trim()).filter(x=>x&&!['you','me'].includes(x.toLowerCase())&&!g.people.some(p=>p.toLowerCase()===x.toLowerCase()));g.people.push(...add.slice(0,Math.max(0,20-g.people.length)));done(add.length?'Added '+add.join(', '):'Saved');return}
-  if(k==='code'){if(codeOk(d.code)){S.pro=true;done('💎 Pro unlocked. Thank you!')}else toast('That code doesn\'t look right');return}
+  if(k==='code'){if(codeOk(d.code)){S.pro=true;render();done('💎 Pro unlocked. Thank you!')}else toast('That code doesn\'t look right');return}
 });
 
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(S.onboarded&&tab==='home')render()});

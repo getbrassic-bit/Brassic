@@ -265,7 +265,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.23.9'
+  VERSION:'1.24.0'
 };
 /* ============================================================ */
 
@@ -835,7 +835,7 @@ home(){
   const dueBefore=outBeforePayday().amt;
   let h=`<p class="sub">${greet}${S.name?', '+esc(S.name):''} 👋</p>
   ${dleft===0&&S.confettiDay!==iso(today())?(setTimeout(()=>{S.confettiDay=iso(today());save();confetti()},600),''):''}<div class="hero"><div class="lbl">Payday</div><div class="big">${dleft===0?'Today!':dleft}</div><div class="lbl">${dleft===0?'Treat yourself (a bit) 🎉':(dleft===1?'day to go':'days to go')+' · '+pd.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
-  <div class="row"><div class="chip">📅 ${money(dueBefore)} goes out before then</div>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day to spend'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
+  <div class="row"><button class="chip" data-act="tocal">📅 ${money(dueBefore)} goes out before then ›</button>${(()=>{const c=safeCalc();return c?`<button class="chip" data-act="tab" data-v="spend">💷 ${c.left<0?money(-c.left)+' over':money(Math.max(0,c.perDay))+'/day to spend'} ›</button>`:`<button class="chip" data-act="tab" data-v="spend">💷 What's safe to spend? ›</button>`})()}</div></div>
   <div class="stats"><button class="stat" data-act="tab" data-v="subs"><span>Subs / year ›</span><b style="color:var(--coral)">${money0(m*12)}</b></button>
   <button class="stat" data-act="tab" data-v="goals"><span>In goals ›</span><b style="color:var(--vio)">${money0(totalSaved())}</b></button>
   <button class="stat" data-act="gosplit"><span>${net<-.005?'You owe':'Owed to you'} ›</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></button></div>`;
@@ -1351,6 +1351,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 /* ---------- events ---------- */
 const A={
   tab:e=>{tab=e.dataset.v;openGroup=null;render();scrollTo(0,0)},
+  tocal:()=>{tab='subs';openGroup=null;S.billTab='cal';save();if(typeof calOff!=='undefined'){calOff=0;calDay=null}render();scrollTo(0,0)},
   settings:()=>settingsSheet(), pro:b=>proSheet(b&&b.dataset&&b.dataset.why||''),
   newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),
   calmove:e=>{calOff=Math.max(-12,Math.min(12,calOff+(+e.dataset.v)));calDay=null;render()},

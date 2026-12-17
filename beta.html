@@ -45,6 +45,15 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 #sheet .card{background:rgba(255,255,255,.06)}
 #betabar{background:#ffb347;color:#0d0d12;font:700 12.5px/1.3 system-ui,sans-serif;padding:8px 12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
 #betabar button{border:0;background:#0d0d12;color:#ffb347;border-radius:99px;padding:6px 11px;font:800 12px system-ui,sans-serif;cursor:pointer}
+.dcost{background:var(--card);border-radius:26px;padding:20px 18px 18px;margin-top:14px}#sheet .dcost{margin-top:12px;background:rgba(255,255,255,.06)}
+.dk{color:var(--mute);font-weight:700;font-size:14px}.dbig{font-size:58px;font-weight:800;letter-spacing:-2px;line-height:1.05;margin:4px 0 2px}.dbig.neg{color:var(--coral)}
+.dsub{color:var(--mute);margin:2px 0 0;line-height:1.45}.dsub b{color:var(--text)}
+.dbar{display:flex;gap:3px;height:16px;margin-top:16px;border-radius:99px;overflow:hidden}.dbar i{display:block;width:var(--w);background:#f2f2f7;border-radius:99px;animation:dgrow 1s cubic-bezier(.2,.9,.3,1) .25s backwards}.dbar i.int{background:var(--coral);animation-delay:.6s}
+.dbar.sm{height:6px;margin-top:8px;max-width:180px}@keyframes dgrow{from{width:0}}
+.dkey{display:flex;gap:16px;margin-top:8px;font-size:13px;color:var(--mute);font-weight:600}.dkey i{display:inline-block;width:9px;height:9px;border-radius:9px;background:#f2f2f7;margin-right:6px}.dkey i.int{background:var(--coral)}
+.dtiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.dtiles div{background:rgba(255,255,255,.06);border-radius:18px;padding:12px 14px}.dtiles b{display:block;font-size:20px;font-weight:800;letter-spacing:-.5px}.dtiles span{display:block;color:var(--mute);font-size:12.5px;line-height:1.35;margin-top:3px}
+.dtip{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid rgba(198,244,50,.35);border-radius:20px;padding:14px 16px;margin-top:12px;line-height:1.45;color:inherit;font:inherit;cursor:pointer}
+.dtrap{background:rgba(255,107,107,.1);border-radius:18px;padding:12px 14px;margin-top:12px;line-height:1.45}.xhint{margin:8px 0 0;color:var(--mute)}.xhint b{color:var(--text)}
 .backbtn{background:none;border:0;color:var(--mute);font:700 15px/1 inherit;padding:6px 0 2px;cursor:pointer}
 .xslider{background:rgba(255,255,255,.06);border-radius:18px;padding:14px 16px;margin-top:6px}.xslider input{width:100%;accent-color:var(--acc);height:28px}.xout{margin-top:8px;font-weight:600;line-height:1.45}
 .hero .htog{position:absolute;z-index:3;top:16px;right:16px;display:flex;background:rgba(13,13,18,.12);border-radius:99px;padding:3px;gap:2px}
@@ -746,6 +755,7 @@ async function verifyPurchase(sid){
 /* ---------- Pro codes (v1: offline check) ---------- */
 function codeSum(x){let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i)*(i+3))%1296;return h.toString(36).toUpperCase().padStart(2,'0')}
 function codeOk(c){const m=/^BRASS-([A-Z0-9]{5})-([A-Z0-9]{2})$/.exec((c||'').trim().toUpperCase());return !!m&&codeSum(m[1])===m[2]}
+const m0=v=>GBP0.format(Math.round(+v||0));
 
 /* ---------- Debt tracker (beta) ---------- */
 const DEBT_TYPES={card:['💳','Credit card','Credit card',24.9],loan:['🏦','Loan','Loan',9.9],car:['🚗','Car finance','Car finance',8.9],overdraft:['🏧','Overdraft','Other bill',39.9],bnpl:['🛍️','Buy now, pay later','Other bill',0]};
@@ -771,39 +781,53 @@ function debtLine(d){const s=debtSim(d),T=DEBT_TYPES[d.type]||DEBT_TYPES.card;
   if(!(+d.payment)&&d.type==='overdraft'){const m=(+d.balance||0)*(+d.apr||0)/1200;return `<span class="neg">Costs about ${money(m)} a month in interest</span>`}
   if(s.never)return `<span class="neg">⚠️ Payment doesn't cover the interest</span>`;
   const pe=d.promoEnd&&daysUntil(d.promoEnd);const promo=pe>0&&pe<=60?` · <span class="neg">0% ends in ${pe} day${pe>1?'s':''}</span>`:'';
-  return `${money(+d.payment)}/mo · clear by ${monthLbl(s.end)}${s.interest>.5?' · '+money0(s.interest)+' interest at this rate':' · no interest'}${promo}`}
+  return `${money(+d.payment)}/mo · clear by ${monthLbl(s.end)}${s.interest>.5?' · '+m0(s.interest)+' interest at this rate':' · no interest'}${promo}`}
+const pct=(a,b)=>Math.max(0,Math.min(100,a/(a+b||1)*100));
+const costBar=(bal,int)=>`<div class="dbar"><i style="--w:${pct(bal,int)}%"></i><i class="int" style="--w:${pct(int,bal)}%"></i></div><div class="dkey"><span><i></i>${m0(bal)} owed</span><span><i class="int"></i>${m0(int)} interest</span></div>`;
+const per1=(bal,int)=>bal>0?'£'+(1+int/bal).toFixed(2):'';
+const shortDur=m=>m<12?`${m} month${m>1?'s':''}`:(()=>{const y=Math.floor(m/12),r=m%12;return `${y} yr${y>1?'s':''}${r?` ${r} mth${r>1?'s':''}`:''}`})();
+function bestExtra(){let best=null;debtsOf().forEach(d=>{if(!(+d.payment))return;const b=debtSim(d);if(b.never)return;const w=debtSim(d,25),sv=b.interest-w.interest;if(sv>1&&(!best||sv>best.sv))best={d,sv,ms:b.months-w.months}});return best}
 function debtsView(){
   const D=debtsOf();let h='';
-  if(!D.length)return h+`<div class="empty" style="margin-top:16px"><div class="e">💳</div><b>What do you owe?</b><p>Add a credit card, loan, car finance, overdraft or buy now pay later. Brassic works out what it really costs you, when you'll be debt-free, and how much paying a bit extra would save.</p><button class="btn" data-act="newdebt">+ Add a debt</button></div>`;
+  if(!D.length)return h+`<div class="empty" style="margin-top:16px"><div class="e">💳</div><b>What's your debt really costing you?</b><p>Add a credit card, loan, car finance, overdraft or buy now pay later. Brassic shows how much interest you'll pay, when you'll be free, and how much paying a bit more would save.</p><button class="btn" data-act="newdebt">+ Add a debt</button></div>`;
   const T=debtTotals();
-  h+=`<div class="hero" style="background:var(--coral);color:#fff"><div class="lbl">You owe</div><div class="big">${money0(T.bal)}</div><div class="lbl">across ${T.n} debt${T.n>1?'s':''} · ${money(T.pay)} a month</div><div class="row"><span class="chip">${T.never?'⚠️ Not all will clear at this rate':'Debt-free by '+monthLbl(T.end)}</span>${T.int!=null?`<span class="chip">${money0(T.int)} interest at your current repayments</span>`:''}</div></div>`;
-  h+=`<div class="list" style="margin-top:14px">${D.map(d=>{const T2=DEBT_TYPES[d.type]||DEBT_TYPES.card;return `<button class="item" data-act="debtview" data-id="${d.id}"><div class="emo">${T2[0]}</div><div class="grow"><div class="t">${esc(d.name||T2[1])}</div><div class="d">${(+d.apr||0).toFixed(1).replace(/\.0$/,'')}% APR · ${debtLine(d)}</div></div><div class="amt"><b>${money(+d.balance)}</b></div></button>`}).join('')}</div>`;
+  if(T.never){
+    h+=`<div class="dcost"><div class="dk">At your current repayments</div><div class="dbig neg">⚠️ Won't clear</div><p class="dsub">At least one payment doesn't cover its interest, so that balance never goes down. Tap it below to see what would fix it.</p><div class="dtiles"><div><b>${m0(T.bal)}</b><span>owed</span></div><div><b>${m0(T.pay)}</b><span>paid a month</span></div></div></div>`;
+  }else{
+    h+=`<div class="dcost"><div class="dk">At your current repayments you'll pay</div><div class="big dbig neg">${m0(T.int)}</div><p class="dsub">in interest, on top of the <b>${m0(T.bal)}</b> you owe</p>${costBar(T.bal,T.int)}
+    <div class="dtiles"><div><b>${shortDur(Math.max(1,Math.round((T.end-new Date(today().getFullYear(),today().getMonth(),1))/(864e5*30.44))))}</b><span>until you're debt-free<br>(${monthLbl(T.end)})</span></div><div><b>${per1(T.bal,T.int)}</b><span>paid back for every<br>£1 you owe</span></div></div></div>`;
+    const bx=bestExtra();if(bx)h+=`<button class="dtip" data-act="debtview" data-id="${bx.d.id}"><span style="font-size:24px">💡</span><span class="grow">Pay <b>£25 more</b> a month on ${esc(bx.d.name)} and save <b class="pos">${m0(bx.sv)}</b>${bx.ms>0?`, debt-free <b>${shortDur(bx.ms)} sooner</b>`:''}.</span><span class="pos" style="font-size:20px">›</span></button>`;
+  }
+  h+=`<h2>Your debts</h2><div class="list">${D.map(d=>{const T2=DEBT_TYPES[d.type]||DEBT_TYPES.card,s=debtSim(d),od=!(+d.payment)&&d.type==='overdraft';
+    const line=od?`<span class="neg">${money((+d.balance||0)*(+d.apr||0)/1200)} a month in interest</span>`:s.never?`<span class="neg">⚠️ Won't clear at this payment</span>`:`Free by ${monthLbl(s.end)} · <span class="${s.interest>.5?'neg':'pos'}">${s.interest>.5?m0(s.interest)+' interest':'no interest'}</span>`;
+    return `<button class="item ditem" data-act="debtview" data-id="${d.id}"><div class="emo">${T2[0]}</div><div class="grow"><div class="t">${esc(d.name||T2[1])}</div><div class="d">${line}</div>${!od&&!s.never&&s.interest>.5?`<div class="dbar sm"><i style="--w:${pct(+d.balance,s.interest)}%"></i><i class="int" style="--w:${pct(s.interest,+d.balance)}%"></i></div>`:''}</div><div class="amt"><b>${m0(+d.balance)}</b><small>owed</small></div></button>`}).join('')}</div>`;
   h+=`<button class="btn ghost" data-act="newdebt" style="margin-top:12px">+ Add a debt</button>`;
   if(!S.pro&&D.length>=FREE_DEBTS)h+=`<p class="muted" style="text-align:center;margin-top:10px">Free plan: ${FREE_DEBTS} debt. <a href="#" data-act="pro">Unlimited with Pro</a></p>`;
   const inc=(S.money&&S.money.incomes||[]).reduce((a,x)=>a+(+x.amount||0),0);
   if(T.never||(inc>0&&T.pay>inc*.4))h+=`<div class="card" style="margin-top:16px"><b>Feeling stretched?</b><p class="muted" style="margin-top:6px">Free, confidential debt help is available. They won't judge, and they can often freeze interest for you.</p><p style="margin-top:8px;line-height:1.9"><a href="https://www.stepchange.org" target="_blank" rel="noopener">StepChange</a> · <a href="https://www.nationaldebtline.org" target="_blank" rel="noopener">National Debtline</a> · <a href="https://www.moneyhelper.org.uk" target="_blank" rel="noopener">MoneyHelper</a></p></div>`;
-  h+=`<p class="muted" style="margin-top:14px">Estimates from your balance, APR and payment. Lenders work interest out daily, so real figures can differ a little. Not financial advice. Monthly payments show in Bills, so Safe to spend already counts them.</p>`;
+  h+=`<p class="muted" style="margin-top:14px;font-size:13px">Estimates from your balance, APR and monthly payment. Lenders work interest out daily, so real figures differ a little. Not financial advice.</p>`;
   return h}
-function debtSheet(id){const d=debtsOf().find(x=>x.id===id);if(!d)return;const T=DEBT_TYPES[d.type]||DEBT_TYPES.card,s=debtSim(d);
-  let h=`<h3>${T[0]} ${esc(d.name||T[1])}</h3><p class="sub">${money(+d.balance)} · ${(+d.apr||0)}% APR${d.asOf?' · balance as of '+nice(d.asOf):''}</p>`;
-  if(!(+d.payment)&&d.type==='overdraft'){const m=(+d.balance||0)*(+d.apr||0)/1200;h+=`<div class="card" style="margin-top:12px"><b>True cost</b><p style="margin-top:6px">Staying in this overdraft costs about <b class="neg">${money(m)} a month</b>, or <b class="neg">${money0(m*12)} a year</b>, in interest.</p></div>`}
-  else if(s.never)h+=`<div class="card" style="margin-top:12px"><b class="neg">⚠️ This won't clear</b><p style="margin-top:6px">At ${money(+d.payment)} a month, your payment doesn't cover the interest (about ${money(s.monthlyInt||0)} a month), so the balance never goes down. Try the slider below to see what would clear it.</p></div>`;
-  else h+=`<div class="card" style="margin-top:12px"><b>True cost</b><p style="margin-top:6px">At <b>${money(+d.payment)} a month</b> you'll be debt-free by <b>${monthLbl(s.end)}</b> (${durLbl(s.months)}). You'll pay <b class="neg">${money(s.interest)}</b> in interest, so <b>${money((+d.balance)+s.interest)}</b> in total.</p></div>`;
-  if(d.type==='card'){const m=debtSim(d,0,'min');h+=`<div class="card" style="margin-top:10px"><b>The minimum payment trap</b><p style="margin-top:6px">${m.never?'Paying only a typical minimum (1% + interest), this would barely shrink.':`Paying only a typical minimum (1% + interest) would take <b class="neg">${durLbl(m.months)}</b> and cost <b class="neg">${money(m.interest)}</b> in interest.`}</p></div>`}
-  if(d.promoEnd){const pe=daysUntil(d.promoEnd);h+=`<div class="card" style="margin-top:10px"><b>0% deal</b><p style="margin-top:6px">${pe>0?`Ends ${nice(d.promoEnd)} (in ${pe} day${pe>1?'s':''}). After that, ${(+d.apr||0)}% APR applies to what's left.`:`Ended ${nice(d.promoEnd)}. ${(+d.apr||0)}% APR now applies.`}</p></div>`}
-  if(!(d.type==='overdraft'&&!(+d.payment))){
-    h+=`<label class="f" style="margin-top:18px">What if I pay extra each month? ${S.pro?'':'💎'}</label>`;
-    h+=S.pro?`<div class="xslider"><input type="range" name="dxtra" data-id="${d.id}" min="0" max="${Math.max(200,Math.ceil((+d.payment||50)*2/10)*10)}" step="5" value="0" aria-label="Extra payment per month"><div class="xout" id="xout">${xtraText(d,0)}</div></div>`
-           :`<button class="btn ghost" data-act="pro" style="margin-top:6px">💎 Unlock the "pay extra" planner with Pro</button>`}
+function debtSheet(id){const d=debtsOf().find(x=>x.id===id);if(!d)return;const T=DEBT_TYPES[d.type]||DEBT_TYPES.card,s=debtSim(d),bal=+d.balance||0,od=!(+d.payment)&&d.type==='overdraft';
+  let h=`<h3>${T[0]} ${esc(d.name||T[1])}</h3><p class="sub">${money(bal)} owed · ${(+d.apr||0)}% APR${+d.payment?' · '+money(+d.payment)+' a month':''}</p>`;
+  if(od){const m=bal*(+d.apr||0)/1200;h+=`<div class="dcost"><div class="dk">Staying in this overdraft costs</div><div class="big dbig neg">${m0(m*12)}</div><p class="dsub">a year in interest. That's about <b>${money(m)}</b> every month.</p></div>`}
+  else if(s.never)h+=`<div class="dcost"><div class="dk">At ${money(+d.payment)} a month</div><div class="dbig neg">⚠️ Never clears</div><p class="dsub">Interest adds about <b>${money(s.monthlyInt||0)}</b> a month, which is more than you pay, so the balance never goes down.</p></div>`;
+  else h+=`<div class="dcost"><div class="dk">At your current repayments this costs you</div><div class="big dbig">${m0(bal+s.interest)}</div><p class="dsub">That's <b class="neg">${m0(s.interest)} in interest</b> on top of what you owe.</p>${costBar(bal,s.interest)}
+    <div class="dtiles"><div><b>${shortDur(s.months)}</b><span>to pay off<br>(${monthLbl(s.end)})</span></div><div><b>${per1(bal,s.interest)}</b><span>paid back for every<br>£1 you owe</span></div></div></div>`;
+  if(!od){const x0=s.never?Math.ceil(((s.monthlyInt||0)-(+d.payment)+10)/5)*5:25,w=debtSim(d,x0);
+    h+=`<h2 style="margin-top:20px">Pay a bit more?</h2>`;
+    if(S.pro)h+=`<div class="xslider"><input type="range" name="dxtra" data-id="${d.id}" min="0" max="${Math.max(200,Math.ceil((+d.payment||50)*2/10)*10)}" step="5" value="0" aria-label="Extra payment per month"><div id="xout">${xtraText(d,0)}</div></div>`;
+    else h+=`<div class="xslider"><div class="xout">${w.never?'':`Paying <b>${m0(x0)} more</b> a month would ${s.never?`clear it by <b>${monthLbl(w.end)}</b>`:`save you <b class="pos">${m0(s.interest-w.interest)}</b> and clear it <b>${shortDur(s.months-w.months)} sooner</b>`}.`}</div><button class="btn ghost" data-act="pro" style="margin-top:10px">💎 Try your own amounts with Pro</button></div>`;
+    if(d.type==='card'&&!s.never){const m=debtSim(d,0,'min');if(!m.never&&m.months>s.months)h+=`<div class="dtrap">😬 <b>Only paying the minimum?</b> It would take <b class="neg">${shortDur(m.months)}</b> and cost <b class="neg">${m0(m.interest)}</b> in interest.</div>`}}
+  if(d.promoEnd){const pe=daysUntil(d.promoEnd);h+=`<div class="dtrap">⏰ <b>0% deal</b> ${pe>0?`ends ${nice(d.promoEnd)} (in ${pe} day${pe>1?'s':''}). After that, ${(+d.apr||0)}% APR applies to what's left.`:`ended ${nice(d.promoEnd)}. ${(+d.apr||0)}% APR now applies.`}</div>`}
   h+=`<div class="btns" style="margin-top:18px"><button class="btn" data-act="debtbal" data-id="${d.id}" style="flex:1.3">Update balance</button><button class="btn ghost" data-act="editdebt" data-id="${d.id}">Edit</button></div><button class="btn danger" data-act="deldebt" data-id="${d.id}" style="margin-top:10px">Delete debt</button>`;
-  h+=`<p class="muted" style="margin-top:12px">Estimates, not exact. Some loans charge a fee for paying off early, so check with your lender before overpaying.</p>`;
-  openSheet(h)}
+  h+=`<p class="muted" style="margin-top:12px;font-size:13px">Estimates, not exact. Some loans charge a fee for paying off early, so check with your lender before overpaying.</p>`;
+  openSheet(h);const bg=$('#sheet .dbig.big');if(bg&&typeof countUp==='function')countUp(bg)}
 function xtraText(d,x){x=+x||0;const base=debtSim(d),w=debtSim(d,x);
-  if(!x)return base.never?`Slide to see what it would take to clear it.`:`Slide to see how much sooner you'd be debt-free.`;
-  if(w.never)return `+${money(x)} a month still doesn't cover the interest.`;
-  if(base.never)return `With +${money(x)} a month: debt-free by <b>${monthLbl(w.end)}</b>, paying ${money(w.interest)} interest.`;
-  const ms=base.months-w.months,sv=base.interest-w.interest;
-  return `With <b>+${money(x)}</b> a month: debt-free by <b>${monthLbl(w.end)}</b>, <b>${durLbl(Math.max(0,ms))} sooner</b>, saving <b class="pos">${money(Math.max(0,sv))}</b> in interest.`}
+  if(!x)return `<p class="xhint">${base.never?'Slide to see what it would take to clear it.':'Slide to see what paying more would save you.'}</p>`;
+  if(w.never)return `<p class="xhint">+${money(x)} a month still doesn't cover the interest. Keep going.</p>`;
+  if(base.never)return `<p class="xhint">With <b>+${money(x)}</b> a month</p><div class="dtiles"><div><b class="pos">${monthLbl(w.end)}</b><span>debt-free</span></div><div><b>${m0(w.interest)}</b><span>interest</span></div></div>`;
+  const ms=Math.max(0,base.months-w.months),sv=Math.max(0,base.interest-w.interest);
+  return `<p class="xhint">With <b>+${money(x)}</b> a month (${money((+d.payment||0)+x)} total)</p><div class="dtiles"><div><b class="pos">${m0(sv)}</b><span>saved in interest</span></div><div><b class="pos">${shortDur(ms)||'0 months'}</b><span>sooner · free by ${monthLbl(w.end)}</span></div></div>`}
 document.addEventListener('input',e=>{if(e.target.name!=='dxtra')return;const d=debtsOf().find(x=>x.id===e.target.dataset.id);const o=$('#xout');if(d&&o)o.innerHTML=xtraText(d,e.target.value)});
 function debtForm(id,pre){const d=id?debtsOf().find(x=>x.id===id):null;if(!d&&!S.pro&&debtsOf().length>=FREE_DEBTS){proSheet('More than one debt');return}
   const fb=!d&&pre&&pre.bill?S.subs.find(s=>s.id===pre.bill):null;

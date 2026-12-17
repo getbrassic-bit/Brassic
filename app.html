@@ -124,6 +124,7 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .check input{width:22px;height:22px;accent-color:var(--acc)}
 .people{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0}
 .person{background:var(--card2);padding:6px 10px;border-radius:99px;font-size:13px;font-weight:700}
+.bal[data-act]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s}.bal[data-act]:active{opacity:.55}
 .bal{display:flex;justify-content:space-between;align-items:center;width:100%;padding:13px 0;border-bottom:1px solid var(--line);font-weight:600;font-size:15px;text-align:left}
 .chev{color:var(--mute);font-size:20px;margin-left:6px;vertical-align:-1px}
 .line{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -271,7 +272,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.24.2'
+  VERSION:'1.24.3'
 };
 /* ============================================================ */
 
@@ -646,16 +647,16 @@ function safeCalc(){const M=S.money=Object.assign({incomes:[],buffer:0,goals:tru
   const daysLeft=Math.max(1,Math.round((end-t)/864e5)),daysTotal=Math.max(1,Math.round((end-start)/864e5));
   const income=M.incomes.reduce((a,x)=>a+(+x.amount||0),0),items=[];
   const nb=S.subs.filter(isBill).length,ns=S.subs.length-nb,billM=billsMonthly(),subsM=subsMonthly();
-  if(billM>.005)items.push({k:'fixed',i:'📅',l:'Bills ('+nb+')',a:billM});
-  if(subsM>.005)items.push({k:'fixed',i:'🔁',l:'Subscriptions ('+ns+')',a:subsM});
-  S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(!r.among.includes(ME))return;const per=r.cycle==='weekly'?r.amount*52/12:r.amount;items.push({k:'fixed',i:catOf(r)[1],l:r.desc+' (your share)',a:per/r.among.length})}));
+  if(billM>.005)items.push({k:'fixed',i:'📅',l:'Bills ('+nb+')',a:billM,go:'bills'});
+  if(subsM>.005)items.push({k:'fixed',i:'🔁',l:'Subscriptions ('+ns+')',a:subsM,go:'subs'});
+  S.groups.forEach(g=>(g.recurring||[]).forEach(r=>{if(!r.among.includes(ME))return;const per=r.cycle==='weekly'?r.amount*52/12:r.amount;items.push({k:'fixed',i:catOf(r)[1],l:r.desc+' (your share)',a:per/r.among.length,go:'g:'+g.id})}));
   const sIso0=iso(start),eIso0=iso(end),goalSp=[];let gs=0;
   S.goals.forEach(g=>{const logs=(g.log||[]).filter(x=>x.date>=sIso0&&x.date<eIso0),dep=logs.reduce((a,x)=>a+x.amt,0);
     logs.forEach(x=>goalSp.push({id:x.id,goal:g.id,amt:x.amt,note:g.name+(x.amt>=0?' (saved)':' (taken out)'),icon:g.emoji,date:x.date}));
     if(!M.goals||!g.deadline)return;const leftStart=g.target-(g.saved-dep);const dl=daysUntil(g.deadline);if(leftStart<=0||dl<=0)return;
     const planned=Math.min(leftStart,leftStart/Math.max(1,dl/30.44));gs+=Math.max(0,planned-Math.max(0,dep))});
-  if(gs>.005)items.push({k:'goals',i:'🎯',l:'Goal savings (still to put in)',a:gs});
-  if(+M.buffer>0)items.push({k:'buffer',i:'🛟',l:'Safety buffer',a:+M.buffer});
+  if(gs>.005)items.push({k:'goals',i:'🎯',l:'Goal savings (still to put in)',a:gs,go:'saving'});
+  if(+M.buffer>0)items.push({k:'buffer',i:'🛟',l:'Safety buffer',a:+M.buffer,go:'setbal'});
   const fixed=items.filter(x=>x.k==='fixed').reduce((a,x)=>a+x.a,0),goals=items.filter(x=>x.k==='goals').reduce((a,x)=>a+x.a,0),buffer=+M.buffer||0;
   const monthly=income-items.reduce((a,x)=>a+x.a,0);
   const logged=M.spends.filter(x=>x.date>=sIso&&x.date<eIso);
@@ -911,12 +912,12 @@ spend(){
   ${c.left<0?`<div class="hero" style="background:${tone};color:${ink}"><div class="lbl">Heads up, you're</div><div class="big">${money0(-c.left)}</div><div class="lbl">over this month. Check what you could pause below.</div>
   <div class="row"><div class="chip">Spent today: ${money(c.spentToday)}</div><div class="chip">Spent this month: ${money(c.spent)}</div></div></div>`:`<div class="hero swhero" id="sphero" data-noswipe style="background-color:${spendTone(c)};color:var(--ink)"><div class="hv">${spendHeroIn(c)}</div></div>`}
   <div class="btns"><button class="btn" data-act="spent">＋ Log spending</button><button class="btn ghost" data-act="setbal">Edit income</button></div>
-  <h2>Your month <small>${money0(c.monthly)} to spend</small></h2><div class="card" style="padding:6px 18px">${S.money.incomes.map(x=>`<div class="bal"><span>💰 ${esc(x.name||'Pay')} <small class="muted">(${ordinal(x.day)})</small></span><span class="pos">+${money(+x.amount)}</span></div>`).join('')}
-  ${c.items.map(x=>`<div class="bal"><span>${x.i} ${esc(x.l)}</span><span class="neg">−${money(x.a)}</span></div>`).join('')}
+  <h2>Your month <small>${money0(c.monthly)} to spend</small></h2><div class="card" style="padding:6px 18px">${S.money.incomes.map(x=>`<div class="bal" data-act="mgo" data-v="setbal"><span>💰 ${esc(x.name||'Pay')} <small class="muted">(${ordinal(x.day)})</small></span><span class="pos">+${money(+x.amount)}</span></div>`).join('')}
+  ${c.items.map(x=>`<div class="bal"${x.go?` data-act="mgo" data-v="${esc(x.go)}"`:''}><span>${x.i} ${esc(x.l)}</span><span class="neg">−${money(x.a)}</span></div>`).join('')}
   <div class="bal" style="font-weight:800"><span>= Spending money</span><span class="${c.monthly<0?'neg':'pos'}">${c.monthly<0?'−':''}${money(Math.abs(c.monthly))}</span></div>
-  <div class="bal"><span>💸 Spent so far</span><span class="neg">−${money(c.spent)}</span></div>
-  ${c.owe>.005?`<div class="bal"><span>🧾 You owe in Split</span><span class="neg">−${money(c.owe)}</span></div>`:''}
-  <div class="bal" style="font-weight:800"><span>= Left this month</span><span class="${c.left<0?'neg':'pos'}">${c.left<0?'−':''}${money(Math.abs(c.left))}</span></div></div>
+  <div class="bal" data-act="mgo" data-v="spent"><span>💸 Spent so far</span><span class="neg">−${money(c.spent)}</span></div>
+  ${c.owe>.005?`<div class="bal" data-act="mgo" data-v="split"><span>🧾 You owe in Split</span><span class="neg">−${money(c.owe)}</span></div>`:''}
+  <div class="bal" data-act="mgo" data-v="left" style="font-weight:800"><span>= Left this month</span><span class="${c.left<0?'neg':'pos'}">${c.left<0?'−':''}${money(Math.abs(c.left))}</span></div></div>
   <p class="muted" style="margin-top:8px">Yearly payments are spread over 12 months, and shared bills count your share only. Meals out, shared shops and money put into goals count as spent.</p>`;
   const sp=[...c.inPeriod].reverse();
   const xbtn=`<button class="btn ghost" data-act="xlsx" style="margin-top:22px">📊 Export to spreadsheet ${S.pro?'':'💎'}</button>`;
@@ -1376,6 +1377,10 @@ const A={
     if(k==='bills'){tab='subs';S.billTab='bills';save();render();scrollTo(0,0)}
     else if(k==='saving'){tab='goals';render();scrollTo(0,0)}
     else if(k==='left'){S.spendView='total';save();tab='spend';render();scrollTo(0,0)}
+    else if(k==='subs'){tab='subs';S.billTab='subs';save();render();scrollTo(0,0)}
+    else if(k==='split'){tab='split';render();scrollTo(0,0)}
+    else if(k.startsWith('g:')){const g=S.groups.find(x=>x.id===k.slice(2));tab='split';openGroup=g?g.id:null;render();scrollTo(0,0)}
+    else if(k==='setbal'){balSheet()}
     else{tab='spend';render();scrollTo(0,0);goH(k==='in'?/^Your month/:/^Spent this month/)}},
   sharebrassic:()=>shareBrassic(),
   tocal:()=>{tab='subs';openGroup=null;S.billTab='cal';save();if(typeof calOff!=='undefined'){calOff=0;calDay=null}render();scrollTo(0,0)},

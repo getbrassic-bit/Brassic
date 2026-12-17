@@ -265,7 +265,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.24.0'
+  VERSION:'1.24.1'
 };
 /* ============================================================ */
 
@@ -839,14 +839,14 @@ home(){
   <div class="stats"><button class="stat" data-act="tab" data-v="subs"><span>Subs / year ›</span><b style="color:var(--coral)">${money0(m*12)}</b></button>
   <button class="stat" data-act="tab" data-v="goals"><span>In goals ›</span><b style="color:var(--vio)">${money0(totalSaved())}</b></button>
   <button class="stat" data-act="gosplit"><span>${net<-.005?'You owe':'Owed to you'} ›</span><b class="${net<-.005?'neg':'pos'}">${money0(Math.abs(net))}</b></button></div>`;
-  {const c=safeCalc();if(c){const tot=Math.max(c.income,c.fixed+c.goals+c.buffer+c.spent+Math.max(0,c.left))||1,seg=(v,col)=>v>0?`<i style="width:${v/tot*100}%;background:${col}"></i>`:'';
+  {const c=safeCalc();if(c){const tot=Math.max(c.income,c.fixed+c.goals+c.buffer+c.spent+Math.max(0,c.left))||1,seg=(v,col,k)=>v>0?`<i data-act="mgo" data-v="${k}" style="width:${v/tot*100}%;background:${col}"></i>`:'';
     h+=`<h2>This month <small>${c.start.toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${c.end.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</small></h2><button class="card month" data-act="tab" data-v="spend" style="width:100%;text-align:left;display:block">
     ${(()=>{const set=c.goals+c.buffer,ex=[c.fixed,set,c.spent],r=ex.map(v=>Math.round(v)),rI=Math.round(c.income),rL=Math.round(c.left);
       // round so the numbers on screen always add up: In − Bills − Saving − Spent = Left
       const d=rI-r.reduce((a,b)=>a+b,0)-rL;if(d){let bi=0,best=-1e9;ex.forEach((v,i)=>{const e=(v-r[i])*Math.sign(d);if(ex[i]>.005&&e>best){best=e;bi=i}});r[bi]+=d}
       const f=v=>(v<0?'−':'')+GBP0.format(Math.abs(v));
-      return `<div class="mbar">${seg(c.fixed,'var(--coral)')}${seg(set,'var(--vio)')}${seg(c.spent,'#6b6b80')}${seg(Math.max(0,c.left),'var(--acc)')}</div>
-    <div class="mgrid"><div><span>In</span><b>${f(rI)}</b></div><div><span><i style="background:var(--coral)"></i>Bills</span><b>${f(r[0])}</b></div>${set>.005?`<div><span><i style="background:var(--vio)"></i>Saving</span><b>${f(r[1])}</b></div>`:''}<div><span><i style="background:#6b6b80"></i>Spent</span><b>${f(r[2])}</b></div><div><span><i style="background:var(--acc)"></i>Left</span><b class="${c.left<0?'neg':'pos'}">${f(rL)}</b></div></div></button>`})()}`;}
+      return `<div class="mbar">${seg(c.fixed,'var(--coral)','bills')}${seg(set,'var(--vio)','saving')}${seg(c.spent,'#6b6b80','spent')}${seg(Math.max(0,c.left),'var(--acc)','left')}</div>
+    <div class="mgrid"><div data-act="mgo" data-v="in"><span>In</span><b>${f(rI)}</b></div><div data-act="mgo" data-v="bills"><span><i style="background:var(--coral)"></i>Bills</span><b>${f(r[0])}</b></div>${set>.005?`<div data-act="mgo" data-v="saving"><span><i style="background:var(--vio)"></i>Saving</span><b>${f(r[1])}</b></div>`:''}<div data-act="mgo" data-v="spent"><span><i style="background:#6b6b80"></i>Spent</span><b>${f(r[2])}</b></div><div data-act="mgo" data-v="left"><span><i style="background:var(--acc)"></i>Left</span><b class="${c.left<0?'neg':'pos'}">${f(rL)}</b></div></div></button>`})()}`;}
     else h+=`<button class="banner" data-act="tab" data-v="spend" style="width:100%;text-align:left"><span style="font-size:22px">💷</span><span class="grow">Add your pay to see your monthly money at a glance</span><span class="pos">Set up ›</span></button>`}
   if(!BI.standalone()&&!S.hideInstall)h+=`<div class="banner"><span style="font-size:22px">📲</span><button class="grow" data-act="installsheet" style="text-align:left;font-weight:700">Add Brassic to your home screen <span class="pos">›</span></button><button data-act="hideinstall" class="muted" aria-label="Hide" style="padding:6px">✕</button></div>`;
   if(S.lastScan&&S.subs.length&&daysUntil(S.lastScan)<=-30)h+=`<button class="banner" data-act="scan" style="width:100%;text-align:left;margin-top:14px"><span style="font-size:22px">📈</span><span class="grow"><b>Monthly check-up</b><br><span class="muted">It's been a month since your last scan. Scan a new statement to catch price rises.</span></span><span class="pos" style="font-size:22px">›</span></button>`;
@@ -1351,6 +1351,12 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 /* ---------- events ---------- */
 const A={
   tab:e=>{tab=e.dataset.v;openGroup=null;render();scrollTo(0,0)},
+  mgo:e=>{const k=e.dataset.v;openGroup=null;
+    const goH=(re)=>setTimeout(()=>{const h=[...document.querySelectorAll('#app h2')].find(x=>re.test(x.textContent));if(h)scrollTo({top:h.getBoundingClientRect().top+scrollY-70,behavior:calm()?'auto':'smooth'})},calm()?0:260);
+    if(k==='bills'){tab='subs';S.billTab='bills';save();render();scrollTo(0,0)}
+    else if(k==='saving'){tab='goals';render();scrollTo(0,0)}
+    else if(k==='left'){S.spendView='total';save();tab='spend';render();scrollTo(0,0)}
+    else{tab='spend';render();scrollTo(0,0);goH(k==='in'?/^Your month/:/^Spent this month/)}},
   tocal:()=>{tab='subs';openGroup=null;S.billTab='cal';save();if(typeof calOff!=='undefined'){calOff=0;calDay=null}render();scrollTo(0,0)},
   settings:()=>settingsSheet(), pro:b=>proSheet(b&&b.dataset&&b.dataset.why||''),
   newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),

@@ -43,11 +43,11 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .linkbtn{display:block;text-align:center;text-decoration:none}
 @media (prefers-reduced-motion: reduce){#ign{transition:none}}
 #sheet .card{background:rgba(255,255,255,.06)}
-#betabar{background:#ffb347;color:#0d0d12;font:700 12.5px/1.3 system-ui,sans-serif;padding:8px 12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
-#betabar button{border:0;background:#0d0d12;color:#ffb347;border-radius:99px;padding:6px 11px;font:800 12px system-ui,sans-serif;cursor:pointer}
 .xrange{width:100%;accent-color:var(--acc);height:28px;margin:4px 0}
 .backbtn{background:none;border:0;color:var(--mute);font:700 15px/1 inherit;padding:6px 0 2px;cursor:pointer}
 .xslider{background:rgba(255,255,255,.06);border-radius:18px;padding:14px 16px;margin-top:6px}.xslider input{width:100%;accent-color:var(--acc);height:28px}.xout{margin-top:8px;font-weight:600;line-height:1.45}
+#betabar{background:#ffb347;color:#0d0d12;font:700 12.5px/1.3 system-ui,sans-serif;padding:8px 12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
+#betabar button{border:0;background:#0d0d12;color:#ffb347;border-radius:99px;padding:6px 11px;font:800 12px system-ui,sans-serif;cursor:pointer}
 .hero .htog{position:absolute;z-index:3;top:16px;right:16px;display:flex;background:rgba(13,13,18,.12);border-radius:99px;padding:3px;gap:2px}
 .hero .htog button{border:0;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:99px;opacity:.6;cursor:pointer;transition:background .25s,opacity .25s}
 .hero .htog button.on{background:rgba(255,255,255,.55);opacity:1}
@@ -279,7 +279,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.24.3-beta'
+  VERSION:'1.25.0-beta'
 };
 /* ============================================================ */
 
@@ -1451,7 +1451,7 @@ function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWat
   openSheet(full);payTot()}
 
 function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off payment. Yours forever. No subscription (we'd never).</div></div>
-  <div class="pro-list"><div>🔍 Add everything from a statement scan in one tap</div><div>📈 Price watch: spot price rises, forgotten subs and things you meant to cancel</div><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
+  <div class="pro-list"><div>🔍 Add everything from a statement scan in one tap</div><div>📈 Price watch: spot price rises, forgotten subs and things you meant to cancel</div><div>💳 Unlimited debts, plus the "pay a bit more" planner</div><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
   ${CONFIG.PRO_URL?`<a class="btn" href="${esc(CONFIG.PRO_URL)}" target="_blank" rel="noopener" style="margin-top:16px;text-decoration:none">Get Pro for ${CONFIG.PRO_PRICE}</a>`:`<div class="btn ghost" style="margin-top:16px;opacity:.6">Pro checkout opening soon</div>`}
   ${CONFIG.VERIFY_URL?'<p class="muted" style="text-align:center;margin-top:10px">Pro unlocks on this phone straight after payment.</p>':''}
 `)}
@@ -1548,13 +1548,14 @@ const A={
     else if(k==='setbal'){balSheet()}
     else{tab='spend';render();scrollTo(0,0);goH(k==='in'?/^Your month/:/^Spent this month/)}},
   sharebrassic:()=>shareBrassic(),
+  betaimport:()=>openSheet(`<h3>Import your real data?</h3><p class="sub" style="line-height:1.5">This copies your data from the real Brassic app on this phone into the beta, so you can test with your own numbers. Anything already in the beta is replaced. <b>Your real app isn't changed.</b></p><button class="btn" data-act="betaimportgo" style="margin-top:14px">Copy my real data in</button>`),
+  betaimportgo:()=>{let r=null;try{r=localStorage.getItem(LIVE_KEY)}catch(e){}if(!r){closeSheet();toast('No real Brassic data found in this browser');return}try{S=Object.assign(def(),JSON.parse(r));save();closeSheet();setAccent();render();toast('Real data copied into the beta 🧪')}catch(e){toast("Couldn't read your real data")}},
   debtview2:e=>switchDebt(e.dataset.v),debtbalall:()=>debtBalAll(),debtapply:e=>debtApply(e.dataset.id,e.dataset.x),
   billtodebt:e=>debtForm(null,{bill:e.dataset.id}),
   billviewdebt:e=>{const d=debtsOf().find(x=>x.billId===e.dataset.id);closeSheet();tab='debts';render();scrollTo(0,0);if(d)setTimeout(()=>debtSheet(d.id),350)},
   newdebt:()=>debtForm(),editdebt:e=>debtForm(e.dataset.id),debtview:e=>debtSheet(e.dataset.id),debtbal:e=>debtBalSheet(e.dataset.id),
   deldebt:e=>{undoable('Debt deleted',()=>{const d=debtsOf().find(x=>x.id===e.dataset.id);if(!d)return;S.debts=debtsOf().filter(x=>x!==d);if(d.billId)S.subs=S.subs.filter(s=>!(s.id===d.billId&&s.debtId===d.id))})},
-  betaimport:()=>openSheet(`<h3>Import your real data?</h3><p class="sub" style="line-height:1.5">This copies your data from the real Brassic app on this phone into the beta, so you can test with your own numbers. Anything already in the beta is replaced. <b>Your real app isn't changed.</b></p><button class="btn" data-act="betaimportgo" style="margin-top:14px">Copy my real data in</button>`),
-  betaimportgo:()=>{let r=null;try{r=localStorage.getItem(LIVE_KEY)}catch(e){}if(!r){closeSheet();toast('No real Brassic data found in this browser');return}try{S=Object.assign(def(),JSON.parse(r));save();closeSheet();setAccent();render();toast('Real data copied into the beta 🧪')}catch(e){toast("Couldn't read your real data")}},
+
   tocal:()=>{tab='subs';openGroup=null;S.billTab='cal';save();if(typeof calOff!=='undefined'){calOff=0;calDay=null}render();scrollTo(0,0)},
   settings:()=>settingsSheet(), pro:b=>proSheet(b&&b.dataset&&b.dataset.why||''),
   newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),

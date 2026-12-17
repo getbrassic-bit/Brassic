@@ -42,6 +42,10 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 #ign button{border:0;background:transparent;color:inherit;opacity:.6;font-size:16px;padding:6px;cursor:pointer}
 .linkbtn{display:block;text-align:center;text-decoration:none}
 @media (prefers-reduced-motion: reduce){#ign{transition:none}}
+#sheet .card{background:rgba(255,255,255,.06)}
+.xrange{width:100%;accent-color:var(--acc);height:28px;margin:4px 0}
+.backbtn{background:none;border:0;color:var(--mute);font:700 15px/1 inherit;padding:6px 0 2px;cursor:pointer}
+.xslider{background:rgba(255,255,255,.06);border-radius:18px;padding:14px 16px;margin-top:6px}.xslider input{width:100%;accent-color:var(--acc);height:28px}.xout{margin-top:8px;font-weight:600;line-height:1.45}
 .hero .htog{position:absolute;z-index:3;top:16px;right:16px;display:flex;background:rgba(13,13,18,.12);border-radius:99px;padding:3px;gap:2px}
 .hero .htog button{border:0;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:99px;opacity:.6;cursor:pointer;transition:background .25s,opacity .25s}
 .hero .htog button.on{background:rgba(255,255,255,.55);opacity:1}
@@ -260,7 +264,7 @@ a{color:var(--acc)}
   <button data-tab="subs"><span>📅</span>Bills</button>
   <button data-tab="spend"><span>💷</span>Spend</button>
   <button data-tab="split"><span>🧾</span>Split</button>
-  <button data-tab="goals"><span>🎯</span>Goals</button>
+  <button data-tab="debts"><span>💳</span>Debts</button>
 </nav>
 <div id="sheetbg"></div>
 <div id="sheet"></div>
@@ -272,7 +276,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.24.3'
+  VERSION:'1.25.0'
 };
 /* ============================================================ */
 
@@ -636,7 +640,7 @@ const XCAT=Object.fromEntries(XCATS.map(c=>[c[0],c]));
 const XWORDS={eatout:/dinner|lunch|brunch|restaurant|meal|nando|wagamama|breakfast/i,rent:/rent|landlord|deposit/i,wifi:/wifi|wi-fi|broadband|internet|virgin|bt |sky|fibre/i,subs:/netflix|spotify|disney|prime|subscription|youtube|now tv|apple/i,takeaway:/takeaway|deliveroo|just eat|uber eats|pizza|kebab|chippy|curry|mcdonald|nando/i,food:/tesco|aldi|lidl|asda|sainsbury|morrisons|co-?op|waitrose|m&s|shop|grocer|food/i,night:/pub|drinks|bar|club|pint|night out|cinema/i,travel:/train|uber|taxi|petrol|fuel|bus|parking|flight|travel/i,house:/clean|toilet roll|loo roll|bin|washing|ikea|cleaning|repair/i,bills:/electric|gas|energy|water|council|bill|tv licen|octopus|british gas|edf/i};
 const guessCat=t=>{for(const[k,re]of Object.entries(XWORDS))if(re.test(t))return k;return 'other'};
 const catOf=e=>XCAT[e.cat]||XCAT[guessCat(e.desc||'')];
-function rollSubs(){const t=iso(today());S.subs.forEach(s=>{let g=0;while(s.next<t&&g++<600)s.next=addCycle(s.next,s.cycle)})}
+function rollSubs(){rollDebts();const t=iso(today());S.subs.forEach(s=>{let g=0;while(s.next<t&&g++<600)s.next=addCycle(s.next,s.cycle)})}
 function nextPayday(){const t=today(),pd=+S.payday||25;const mk=(y,m)=>new Date(y,m,Math.min(pd,new Date(y,m+1,0).getDate()));let d=mk(t.getFullYear(),t.getMonth());if(d<t)d=mk(t.getFullYear(),t.getMonth()+1);return d}
 /* ---------- safe to spend ---------- */
 function payPeriodEnd(){const t=today(),pd=+S.payday||25;const mk=(y,m)=>new Date(y,m,Math.min(pd,new Date(y,m+1,0).getDate()));let d=mk(t.getFullYear(),t.getMonth());if(d<=t)d=mk(t.getFullYear(),t.getMonth()+1);return d}
@@ -741,6 +745,162 @@ async function verifyPurchase(sid){
 /* ---------- Pro codes (v1: offline check) ---------- */
 function codeSum(x){let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i)*(i+3))%1296;return h.toString(36).toUpperCase().padStart(2,'0')}
 function codeOk(c){const m=/^BRASS-([A-Z0-9]{5})-([A-Z0-9]{2})$/.exec((c||'').trim().toUpperCase());return !!m&&codeSum(m[1])===m[2]}
+const m0=v=>GBP0.format(Math.round(+v||0));
+
+/* ---------- Debt tracker (beta) ---------- */
+const DEBT_TYPES={card:['💳','Credit card','Credit card',24.9],loan:['🏦','Loan','Loan',9.9],car:['🚗','Car finance','Car finance',8.9],overdraft:['🏧','Overdraft','Other bill',39.9],bnpl:['🛍️','Buy now, pay later','Other bill',0]};
+const FREE_DEBTS=1;
+const debtsOf=()=>S.debts||(S.debts=[]);
+function nextForDay(day){const t=today();day=Math.min(31,Math.max(1,+day||1));const mk=(y,m)=>{const last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(day,last))};let d=mk(t.getFullYear(),t.getMonth());if(d<t)d=mk(t.getFullYear(),t.getMonth()+1);return iso(d)}
+const monthLbl=d=>d.toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+const durLbl=m=>{const y=Math.floor(m/12),r=m%12;return y?`${y} yr${y>1?'s':''}${r?' '+r+' mo':''}`:`${r} month${r===1?'':'s'}`};
+/* Month-by-month estimate. mode: 'plan' (your payment + extra) or 'min' (typical card minimum: 1% + interest, at least £5). */
+function debtSim(d,extra=0,mode='plan'){
+  let B=Math.max(0,+d.balance||0),i=0,tot=0;const apr=Math.max(0,+d.apr||0),t=today(),pe=d.promoEnd?new Date(d.promoEnd+'T12:00'):null;
+  if(B<=.005)return{months:0,interest:0,end:t,never:false};
+  while(B>.005&&i<600){const md=new Date(t.getFullYear(),t.getMonth()+i+1,1);const r=(pe&&md<=pe?0:apr)/1200,int=B*r;
+    let pay=mode==='min'?Math.max(5,int+B*.01):(+d.payment||0)+extra;
+    if(pay<=int+1e-9)return{months:Infinity,interest:Infinity,end:null,never:true,monthlyInt:int};
+    pay=Math.min(pay,B+int);B=B+int-pay;tot+=int;i++}
+  if(i>=600)return{months:Infinity,interest:Infinity,end:null,never:true};
+  return{months:i,interest:tot,end:new Date(t.getFullYear(),t.getMonth()+i,1),never:false}}
+function debtTotals(){const D=debtsOf();const bal=D.reduce((a,d)=>a+(+d.balance||0),0),pay=D.reduce((a,d)=>a+(+d.payment||0),0);
+  const sims=D.map(d=>debtSim(d));const never=sims.some(s=>s.never);const end=never?null:sims.reduce((a,s)=>!a||s.end>a?s.end:a,null);
+  return{bal,pay,balR:D.reduce((a,d)=>a+Math.round(+d.balance||0),0),intR:never?null:sims.reduce((a,s)=>a+Math.round(s.interest),0),int:never?null:sims.reduce((a,s)=>a+s.interest,0),end,never,n:D.length,months:never?null:sims.reduce((a,s)=>Math.max(a,s.months),0)}}
+function debtLine(d){const s=debtSim(d),T=DEBT_TYPES[d.type]||DEBT_TYPES.card;
+  if(!(+d.payment)&&d.type==='overdraft'){const m=(+d.balance||0)*(+d.apr||0)/1200;return `<span class="neg">Costs about ${money(m)} a month in interest</span>`}
+  if(s.never)return `<span class="neg">⚠️ Payment doesn't cover the interest</span>`;
+  const pe=d.promoEnd&&daysUntil(d.promoEnd);const promo=pe>0&&pe<=60?` · <span class="neg">0% ends in ${pe} day${pe>1?'s':''}</span>`:'';
+  return `${money(+d.payment)}/mo · clear by ${monthLbl(s.end)}${s.interest>.5?' · '+m0(s.interest)+' interest at this rate':' · no interest'}${promo}`}
+const pct=(a,b)=>Math.max(0,Math.min(100,a/(a+b||1)*100));
+const costBar=(bal,int)=>`<div class="dbar"><i style="--w:${pct(bal,int)}%"></i><i class="int" style="--w:${pct(int,bal)}%"></i></div><div class="dkey"><span><i></i>${m0(bal)} owed</span><span><i class="int"></i>${m0(int)} interest</span></div>`;
+const per1=(bal,int)=>bal>0?'£'+(1+int/bal).toFixed(2):'';
+const shortDur=m=>m<12?`${m} month${m>1?'s':''}`:(()=>{const y=Math.floor(m/12),r=m%12;return `${y} yr${y>1?'s':''}${r?` ${r} mth${r>1?'s':''}`:''}`})();
+function bestExtra(){let best=null;debtsOf().forEach(d=>{if(!(+d.payment))return;const b=debtSim(d);if(b.never)return;const w=debtSim(d,25),sv=b.interest-w.interest;if(sv>1&&(!best||sv>best.sv))best={d,sv,ms:b.months-w.months}});return best}
+let _dView='owed';
+const dTone=v=>v==='int'?'var(--coral)':'var(--acc)',dInk=v=>v==='int'?'#fff':'var(--ink)';
+function debtHeroIn(T){const i=_dView==='int';const top=debtsOf().reduce((a,d)=>!a||(+d.apr||0)>(+a.apr||0)?d:a,null);
+  const tog=`<div class="htog" role="group" aria-label="Show"><button data-act="debtview2" data-v="owed" class="${i?'':'on'}" aria-pressed="${!i}">Owed</button><button data-act="debtview2" data-v="int" class="${i?'on':''}" aria-pressed="${i}">Interest</button></div>`;
+  if(!i)return `<div class="lbl">You owe</div><div class="big" data-act="debtview2" data-v="int">${m0(T.balR)}</div><div class="lbl">across ${T.n} debt${T.n>1?'s':''} · ${money(T.pay)} a month</div>${tog}
+    <div class="row"><div class="chip">${T.never?'⚠️ Not all will clear':'Debt-free '+monthLbl(T.end)}</div><div class="chip">Highest APR ${(+top.apr||0)}%</div></div>`;
+  if(T.never)return `<div class="lbl">At your current repayments</div><div class="big long" data-act="debtview2" data-v="owed">Won't clear</div><div class="lbl">At least one payment doesn't cover its interest. Tap it below to see what would fix it.</div>${tog}`;
+  return `<div class="lbl">You'll pay</div><div class="big" data-act="debtview2" data-v="owed">${m0(T.intR)}</div><div class="lbl">in interest at your current repayments</div>${tog}
+    <div class="row"><div class="chip">${T.months?shortDur(T.months):'Now'} to go</div><div class="chip">${per1(T.balR,T.intR)} back per £1</div></div>`}
+function switchDebt(to){to=to==='int'?'int':'owed';const h=$('#dbhero');if(_dView===to){if(h){const v=h.querySelector('.hv');v.style.transition='transform .35s cubic-bezier(.2,.9,.3,1)';v.style.transform=''}return}
+  const dir=to==='int'?1:-1;_dView=to;const T=debtTotals();if(!h){render();return}
+  const v=h.querySelector('.hv');h.style.backgroundColor=dTone(to);h.style.color=dInk(to);
+  if(calm()){v.innerHTML=debtHeroIn(T);v.style.transform='';return}
+  v.style.transition='transform .2s ease-in, opacity .2s ease-in';v.style.transform=`translateX(${-dir*70}px)`;v.style.opacity='0';
+  setTimeout(()=>{v.innerHTML=debtHeroIn(T);v.style.transition='none';v.style.transform=`translateX(${dir*70}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{v.style.transition='transform .38s cubic-bezier(.2,.9,.3,1), opacity .3s ease-out';v.style.transform='';v.style.opacity='1';const b=v.querySelector('.big');if(b)countUp(b)}))},190)}
+(()=>{let sx=0,sy=0,t0=0,lock=0,dx=0,on=false;
+  document.addEventListener('touchstart',e=>{const h=e.target.closest('#dbhero');on=!!h&&e.touches.length===1&&!e.target.closest('.htog');if(!on)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;t0=performance.now();lock=0;dx=0},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],mx=t.clientX-sx,my=t.clientY-sy;
+    if(!lock){if(Math.abs(mx)<8&&Math.abs(my)<8)return;lock=Math.abs(mx)>Math.abs(my)*1.2?1:2}
+    if(lock!==1)return;e.preventDefault();dx=mx;const v=$('#dbhero .hv');if(!v)return;
+    const i=_dView==='int',edge=(dx<0&&i)||(dx>0&&!i);v.style.transition='none';v.style.transform=`translateX(${edge?dx*.25:dx*.85}px)`},{passive:false});
+  const end=e=>{if(!on)return;on=false;if(lock!==1)return;const v=Math.abs(dx)/Math.max(1,performance.now()-t0);
+    if(Math.abs(dx)>55||v>.45)switchDebt(dx<0?'int':'owed');else switchDebt(_dView)};
+  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();
+function debtDetail(d){const s=debtSim(d),od=!(+d.payment)&&d.type==='overdraft';
+  if((+d.balance||0)<=.005)return `<span class="pos">🎉 Paid off</span>`;
+  if(od)return `${(+d.apr||0)}% APR · <span class="neg">${money((+d.balance||0)*(+d.apr||0)/1200)} a month in interest</span>`;
+  if(s.never)return `<span class="neg">⚠️ Won't clear at ${money(+d.payment)} a month</span>`;
+  return `${(+d.apr||0)}% APR · free by ${monthLbl(s.end)} · ${s.interest>.5?m0(s.interest)+' interest':'no interest'}`}
+function debtsView(){
+  const D=debtsOf();let h='';
+  if(!D.length)return h+`<div class="empty" style="margin-top:16px"><div class="e">💳</div><b>What's your debt really costing you?</b><p>Add a credit card, loan, car finance, overdraft or buy now pay later. Brassic shows how much interest you'll pay, when you'll be free, and how much paying a bit more would save.</p><button class="btn" data-act="newdebt">+ Add a debt</button></div>`;
+  const T=debtTotals();
+  h+=`<div class="hero swhero" id="dbhero" data-noswipe style="background-color:${dTone(_dView)};color:${dInk(_dView)}"><div class="hv">${debtHeroIn(T)}</div></div>`;
+  h+=`<div class="btns"><button class="btn" data-act="newdebt">＋ Add a debt</button><button class="btn ghost" data-act="debtbalall">Update balances</button></div>`;
+  if(!S.pro&&D.length>=FREE_DEBTS)h+=`<p class="muted" style="text-align:center;margin-top:10px">Free plan: ${FREE_DEBTS} debt. <a href="#" data-act="pro">Unlimited with Pro</a></p>`;
+  if(!T.never){const bx=bestExtra();if(bx)h+=`<h2>Tip</h2><div class="insight">💡 Pay <b>£25 more</b> a month on ${esc(bx.d.name)} and you'd save <b>${m0(bx.sv)}</b> in interest${bx.ms>0?` and be debt-free <b>${shortDur(bx.ms)} sooner</b>`:''}. <a href="#" data-act="debtview" data-id="${bx.d.id}">See how ›</a></div>`}
+  h+=`<h2>Your debts <small>${money(T.pay)} a month</small></h2><div class="list">${D.map(d=>{const T2=DEBT_TYPES[d.type]||DEBT_TYPES.card;
+    return `<button class="item" data-act="debtview" data-id="${d.id}"><div class="emo">${T2[0]}</div><div class="grow"><div class="t">${esc(d.name||T2[1])}${d.est?'<span class="tag soon">ESTIMATE</span>':''}</div><div class="d">${debtDetail(d)}</div></div><div class="amt">${money(+d.balance)}<small>owed</small></div></button>`}).join('')}</div>`;
+  const inc=(S.money&&S.money.incomes||[]).reduce((a,x)=>a+(+x.amount||0),0);
+  if(T.never||(inc>0&&T.pay>inc*.4))h+=`<h2>Feeling stretched?</h2><div class="insight">Free, confidential debt help is available. They won't judge, and they can often freeze interest for you.<br><a href="https://www.stepchange.org" target="_blank" rel="noopener">StepChange</a> · <a href="https://www.nationaldebtline.org" target="_blank" rel="noopener">National Debtline</a> · <a href="https://www.moneyhelper.org.uk" target="_blank" rel="noopener">MoneyHelper</a></div>`;
+  h+=`<p class="muted" style="margin-top:14px">Estimates from your balance, APR and monthly payment. Lenders work interest out daily, so real figures differ a little. Not financial advice.</p>`;
+  return h}
+function debtSheet(id){const d=debtsOf().find(x=>x.id===id);if(!d)return;const T=DEBT_TYPES[d.type]||DEBT_TYPES.card,s=debtSim(d),bal=+d.balance||0,od=!(+d.payment)&&d.type==='overdraft';
+  let h=`<h3>${T[0]} ${esc(d.name||T[1])}</h3><p class="sub">${money(bal)} owed · ${(+d.apr||0)}% APR${+d.payment?' · '+money(+d.payment)+' a month':''}</p>`;
+  if(d.est)h+=`<div class="insight" style="margin-top:10px">📉 Balance <b>estimated</b> from your payments since you last updated it. Tap <b>Update balance</b> to use the real figure.</div>`;
+  const hero=(lbl,big,sub,chips)=>`<div class="hero" style="background:var(--coral);color:#fff;margin-top:12px"><div class="lbl">${lbl}</div><div class="big${big.length>8?' long':''}">${big}</div><div class="lbl">${sub}</div>${chips?`<div class="row">${chips.map(c=>`<div class="chip">${c}</div>`).join('')}</div>`:''}</div>`;
+  if(od){const m=bal*(+d.apr||0)/1200;h+=hero('Staying in this overdraft costs',m0(m*12),`a year in interest, about ${money(m)} a month`)}
+  else if(s.never)h+=hero(`At ${money(+d.payment)} a month`,"Won't clear",`Interest adds about ${money(s.monthlyInt||0)} a month, more than you pay`);
+  else{const ri=Math.round(s.interest),rb=Math.round(bal);h+=hero('At your current repayments this costs you',m0(rb+ri),`${m0(rb)} owed + ${m0(ri)} interest`,[`Paid off ${monthLbl(s.end)}`,`${shortDur(s.months)} to go`])}
+  if(!od){const x0=s.never?Math.ceil(((s.monthlyInt||0)-(+d.payment)+10)/5)*5:25,w=debtSim(d,x0);
+    h+=`<h2>Pay a bit more?</h2>`;
+    if(S.pro)h+=`<div class="card"><input class="xrange" type="range" name="dxtra" data-id="${d.id}" min="0" max="${Math.max(200,Math.ceil((+d.payment||50)*2/10)*10)}" step="5" value="0" aria-label="Extra payment per month"><div id="xout">${xtraText(d,0)}</div></div>`;
+    else h+=`<div class="card">${w.never?'':xtraRows(d,x0)}${w.never?'':applyBtn(d,x0)}<button class="btn ghost" data-act="pro" style="margin-top:10px">💎 Try your own amounts with Pro</button></div>`;
+    if(d.type==='card'&&!s.never){const m=debtSim(d,0,'min');if(!m.never&&m.months>s.months)h+=`<div class="insight" style="margin-top:12px">😬 <b>Only paying the minimum?</b> It would take <b>${shortDur(m.months)}</b> and cost <b>${m0(m.interest)}</b> in interest.</div>`}}
+  if(d.promoEnd){const pe=daysUntil(d.promoEnd);h+=`<div class="insight" style="margin-top:12px">⏰ <b>0% deal</b> ${pe>0?`ends ${nice(d.promoEnd)} (in ${pe} day${pe>1?'s':''}). After that, ${(+d.apr||0)}% APR applies to what's left.`:`ended ${nice(d.promoEnd)}. ${(+d.apr||0)}% APR now applies.`}</div>`}
+  h+=`<div class="btns" style="margin-top:18px"><button class="btn ghost" data-act="debtbal" data-id="${d.id}">Update balance</button><button class="btn ghost" data-act="editdebt" data-id="${d.id}">Edit</button></div><button class="btn danger" data-act="deldebt" data-id="${d.id}" style="margin-top:10px">Delete debt</button>`;
+  h+=`<p class="muted" style="margin-top:12px">Estimates, not exact. Some loans charge a fee for paying off early, so check with your lender before overpaying.</p>`;
+  openSheet(h);const bg=$('#sheet .hero .big');if(bg&&typeof countUp==='function')countUp(bg)}
+function xtraRows(d,x){const base=debtSim(d),w=debtSim(d,x),row=(l,v,c)=>`<div class="bal"><span>${l}</span><span${c?` class="${c}"`:''}>${v}</span></div>`;
+  return row('New payment',money((+d.payment||0)+x)+' a month')+(base.never?'':row('Interest saved','+'+m0(Math.max(0,base.interest-w.interest)),'pos'))+row('Debt-free',`${monthLbl(w.end)}${base.never?'':` · ${shortDur(Math.max(0,base.months-w.months))||'0 months'} sooner`}`,'pos')}
+function xtraText(d,x){x=+x||0;const base=debtSim(d),w=debtSim(d,x);
+  if(!x)return `<p class="muted" style="margin:8px 0 2px">${base.never?'Slide to see what it would take to clear it.':'Slide to see what paying more each month would save you.'}</p>`;
+  if(w.never)return `<p class="muted" style="margin:8px 0 2px">+${money(x)} a month still doesn't cover the interest. Keep going.</p>`;
+  return `<div style="margin-top:6px">${xtraRows(d,x)}</div>${applyBtn(d,x)}`}
+document.addEventListener('input',e=>{if(e.target.name!=='dxtra')return;const d=debtsOf().find(x=>x.id===e.target.dataset.id);const o=$('#xout');if(d&&o)o.innerHTML=xtraText(d,e.target.value)});
+function debtBalAll(){const D=debtsOf();if(D.length===1){debtBalSheet(D[0].id);return}
+  openSheet(`<h3>Update balances</h3><p class="sub">Check your banking app or statements and put in what you owe now.</p><form data-form="debtbalall">${D.map(d=>`<label class="f">${(DEBT_TYPES[d.type]||DEBT_TYPES.card)[0]} ${esc(d.name)}</label><input class="inp" name="b_${d.id}" type="number" step="0.01" min="0" inputmode="decimal" value="${d.balance}">`).join('')}<button class="btn" style="margin-top:14px">Save</button></form>`)}
+function debtForm(id,pre){const d=id?debtsOf().find(x=>x.id===id):null;if(!d&&!S.pro&&debtsOf().length>=FREE_DEBTS){proSheet('More than one debt');return}
+  const fb=!d&&pre&&pre.bill?S.subs.find(s=>s.id===pre.bill):null;
+  const t=d?d.type:fb?guessDebtType(fb):'card',bills=S.subs.filter(isBill);
+  const cur=d&&d.billId&&S.subs.find(s=>s.id===d.billId)?d.billId:(d?'none':fb?fb.id:'new');
+  const pv=(k,v)=>d?d[k]:fb?v:'';
+  openSheet(`<h3>${d?'Edit debt':fb?'Move to debts':'Add a debt'}</h3>${fb?`<p class="sub" style="line-height:1.5">Add what you still owe on <b>${esc(fb.name)}</b> and its APR. It stays in your bills too, so Safe to spend doesn't change.</p>`:''}<form data-form="debt">${d?`<input type="hidden" name="id" value="${d.id}">`:''}
+  <label class="f">Type</label><div class="catpick">${Object.entries(DEBT_TYPES).map(([k,v])=>`<label><input type="radio" name="type" value="${k}" ${k===t?'checked':''}><span>${v[0]} ${v[1]}</span></label>`).join('')}</div>
+  <label class="f" style="margin-top:14px">Name</label><input class="inp" name="name" maxlength="30" placeholder="e.g. Barclaycard" value="${d?esc(d.name||''):fb?esc(fb.name):''}">
+  <div class="two" style="margin-top:12px"><div><label class="f">Balance owed (£)</label><input class="inp" name="balance" type="number" step="0.01" min="0" required inputmode="decimal" value="${d?d.balance:''}"${fb?' autofocus':''}></div><div><label class="f">APR (%)</label><input class="inp" name="apr" type="number" step="0.1" min="0" max="200" inputmode="decimal" value="${d?d.apr:DEBT_TYPES[t][3]}"></div></div>
+  <div class="two" style="margin-top:12px"><div><label class="f">You pay a month (£)</label><input class="inp" name="payment" type="number" step="0.01" min="0" inputmode="decimal" value="${pv('payment',fb?r2(perMonth(fb)):'')}" placeholder="0 if none"></div><div><label class="f">Payment day</label><input class="inp" name="day" type="number" min="1" max="31" value="${d?d.day:fb?parse(fb.next).getDate():S.payday||1}"></div></div>
+  <label class="f" style="margin-top:12px">0% deal ends (optional)</label><input class="inp" name="promoEnd" type="date" value="${d&&d.promoEnd?d.promoEnd:''}">
+  <label class="f" style="margin-top:12px">Monthly payment in Bills</label><select class="inp" name="bill"><option value="new" ${cur==='new'?'selected':''}>Add it to my bills</option>${bills.map(b=>`<option value="${b.id}" ${cur===b.id?'selected':''}>Already in bills: ${esc(b.name)} (${money(perMonth(b))}/mo)</option>`).join('')}<option value="none" ${cur==='none'?'selected':''}>Don't add to bills</option></select>
+  <p class="muted" style="margin-top:6px">Linking it to your bills keeps Safe to spend and the Calendar right.</p>
+  <button class="btn" style="margin-top:14px">${d?'Save':'Add debt'}</button></form>`)}
+function debtBalSheet(id){const d=debtsOf().find(x=>x.id===id);if(!d)return;openSheet(`<h3>Update balance</h3><p class="sub">${esc(d.name||DEBT_TYPES[d.type][1])} · was ${money(+d.balance)}</p><form data-form="debtbal"><input type="hidden" name="id" value="${d.id}"><label class="f">Balance now (£)</label><input class="inp" name="balance" type="number" step="0.01" min="0" required inputmode="decimal" value="${d.balance}"><button class="btn" style="margin-top:14px">Save</button></form>`)}
+function saveDebt(dt){const D=debtsOf();const id=dt.id||uid();let d=D.find(x=>x.id===id);const isNew=!d;if(!d){d={id};D.push(d)}
+  const type=DEBT_TYPES[dt.type]?dt.type:'card',T=DEBT_TYPES[type];
+  Object.assign(d,{type,name:(dt.name||'').trim().slice(0,30)||T[1],balance:r2(dt.balance),apr:Math.max(0,Math.round((+dt.apr||0)*100)/100),payment:Math.max(0,r2(dt.payment||0)),day:Math.min(31,Math.max(1,Math.floor(+dt.day||1))),promoEnd:dt.promoEnd||'',asOf:iso(today()),est:false});
+  const old=d.billId&&S.subs.find(s=>s.id===d.billId);
+  if(dt.bill==='none'){if(old&&old.debtId===d.id)S.subs=S.subs.filter(s=>s!==old);d.billId=''}
+  else if(dt.bill==='new'){if(old&&old.debtId===d.id){Object.assign(old,{name:d.name,amount:d.payment,next:nextForDay(d.day)})}else if(d.payment>0){const b={id:uid(),name:d.name,emoji:T[0],amount:d.payment,cycle:'monthly',next:nextForDay(d.day),cat:T[2],cut:false,kind:'bill',vary:type==='card',debtId:d.id};S.subs.push(b);d.billId=b.id}}
+  else{const b=S.subs.find(s=>s.id===dt.bill);if(b){if(old&&old!==b&&old.debtId===d.id)S.subs=S.subs.filter(s=>s!==old);d.billId=b.id;if(d.payment>0){b.amount=d.payment;b.cycle='monthly';b.next=nextForDay(d.day)}}}
+  if(d.payment<=0&&d.billId){const b=S.subs.find(s=>s.id===d.billId);if(b&&b.debtId===d.id){S.subs=S.subs.filter(s=>s!==b);d.billId=''}}
+  return isNew}
+
+/* ---------- debts: own tab, bills link, scanner ---------- */
+function guessDebtType(b){const n=((b.name||'')+' '+(b.cat||'')).toLowerCase();
+  if(/overdraft/.test(n))return 'overdraft';if(/klarna|clearpay|laybuy|zilch|pay in 3|paypal credit|pay later/.test(n))return 'bnpl';
+  if(/car finance|motor finance|black horse|close brothers|moneybarn|pcp|vehicle|car loan/.test(n))return 'car';
+  if(/loan|zopa|lendable|novuna|finance|tesco bank loan/.test(n))return 'loan';return 'card'}
+const debtBill=s=>debtsOf().some(d=>d.billId===s.id);
+function debtTodos(){S.debtTodo=(S.debtTodo||[]).filter(id=>S.subs.some(s=>s.id===id)&&!debtsOf().some(d=>d.billId===id));return S.debtTodo.map(id=>S.subs.find(s=>s.id===id))}
+const todoRow=b=>`<button class="item" data-act="billtodebt" data-id="${b.id}"><div class="emo">${b.emoji}</div><div class="grow"><div class="t">${esc(b.name)}<span class="tag soon">ADD DETAILS</span></div><div class="d">${money(perMonth(b))}/mo · add the balance and APR to see what it costs</div></div><div class="amt" style="font-size:22px">›</div></button>`;
+function vDebts(){const T=debtTotals(),todo=debtTodos();
+  let h=`<h1>Debts</h1><p class="sub">${T.n?'What you owe, and what it really costs.':'See what your debts really cost you.'}</p>`;
+  if(todo.length)h+=`<h2>Finish adding <small>from your bills</small></h2><div class="list">${todo.map(todoRow).join('')}</div>`;
+  return h+debtsView()}
+function billDebtSection(){const D=S.subs.filter(s=>isBill(s)&&(debtBill(s)||(S.debtTodo||[]).includes(s.id))).sort((a,b)=>a.next.localeCompare(b.next));
+  if(!D.length)return '';
+  return `<h2>💳 Debts <small><a href="#" data-act="tab" data-v="debts">See what they cost ›</a></small></h2><div class="list">${D.map(subRow).join('')}</div>`}
+
+/* balances go down as monthly payments go out (estimate until the user updates it) */
+function rollDebts(){const t=today();debtsOf().forEach(d=>{const pay=+d.payment||0;if(!pay||!d.asOf||!((+d.balance||0)>0))return;
+  const a=parse(d.asOf),pe=d.promoEnd?new Date(d.promoEnd+'T12:00'):null;let B=+d.balance,n=0,y=a.getFullYear(),m=a.getMonth();
+  for(let g=0;g<600;g++){const last=new Date(y,m+1,0).getDate(),pd=new Date(y,m,Math.min(+d.day||1,last));if(pd>t)break;
+    if(pd>a){const r=(pe&&pd<=pe?0:+d.apr||0)/1200;B=Math.max(0,B+B*r-pay);n++}if(++m>11){m=0;y++}}
+  if(n){d.balance=r2(B);d.asOf=iso(t);d.est=true}})}
+/* the bill is the monthly payment: change one and the other follows */
+function syncDebtFromBill(b){if(!b)return;const d=debtsOf().find(x=>x.billId===b.id);if(!d)return;if(!isBill(b)){d.billId='';return}d.payment=r2(perMonth(b));d.day=parse(b.next).getDate()}
+
+/* make the "pay a bit more" amount your real monthly payment */
+function applyBtn(d,x){const b=d.billId&&S.subs.find(s=>s.id===d.billId);return `<button type="button" class="btn" data-act="debtapply" data-id="${d.id}" data-x="${x}" style="margin-top:12px">Make it ${money((+d.payment||0)+(+x))} a month</button><p class="muted" style="margin:8px 2px 0">${b?`Your ${esc(b.name)} bill goes up by ${money(+x)} too, so Safe to spend drops by ${money(+x)} a month.`:'This debt isn\'t linked to a bill, so Safe to spend won\'t change.'} Remember to change it with your lender too.</p>`}
+function debtApply(id,x){const d=debtsOf().find(y=>y.id===id);x=r2(+x||0);if(!d||!(x>0))return;d.payment=r2((+d.payment||0)+x);
+  const b=d.billId&&S.subs.find(s=>s.id===d.billId);if(b){b.amount=d.payment;b.cycle='monthly'}
+  save();render();debtSheet(d.id);toast(`Now paying ${money(d.payment)} a month 💪`)}
 
 /* ---------- community: one-off Instagram nudge + share ---------- */
 function igNudge(){if(S.igAsked||document.body.classList.contains('sheet')||$('#ign'))return;S.igAsked=1;save();
@@ -784,8 +944,8 @@ function render(){
   const nav=$('#nav');
   if(!S.onboarded){nav.hidden=true;$('#app').innerHTML=vOnboard();return}
   nav.hidden=false;
-  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  const order=['home','subs','spend','split','goals'],sub=tab==='subs'?(S.billTab||'bills'):'',subOrder=['bills','subs','cal'],
+  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===(tab==='goals'?'home':tab)));
+  const order=['home','subs','spend','split','debts'],sub=tab==='subs'?(S.billTab||'bills'):'',subOrder=['bills','subs','cal'],
     enter=tab!==_lastTab||_lastGroup!==openGroup||_firstPaint||sub!==_lastSub,sw=_swipeIn;_swipeIn='';
     dir=tab===_lastTab&&sub!==_lastSub?(subOrder.indexOf(sub)>=subOrder.indexOf(_lastSub)?'dr':'dl'):(order.indexOf(tab)>=order.indexOf(_lastTab)?'dr':'dl'),onlySub=tab===_lastTab&&sub!==_lastSub;
   const prevSeg=_segIdx;$('#app').innerHTML=header()+`<div class="view${enter?' enter '+(sw||dir)+(onlySub?' insub':'')+(sw?' sw':''):''}">`+V[tab]()+'</div>';
@@ -890,7 +1050,8 @@ subs(){
   if(side==='cal'){h+=calView()+`</div>`;return h}
   if(!S.subs.length)h+=`<button class="banner scanbtn" data-act="scan" style="width:100%;text-align:left"><span style="font-size:24px">🔍</span><span class="grow"><b>Find them for you</b><br><span class="muted">Pick a bank statement file and Brassic spots your bills and subs. Nothing is uploaded.</span></span><span class="pos" style="font-size:22px">›</span></button>`;
   if(side==='bills'){
-    if(bills.length)h+=`<div class="list" style="margin-top:14px">${bills.map(subRow).join('')}</div>`;
+    const nb=bills.filter(b=>!debtBill(b)&&!(S.debtTodo||[]).includes(b.id));if(nb.length)h+=`<div class="list" style="margin-top:14px">${nb.map(subRow).join('')}</div>`;
+    if(bills.length)h+=billDebtSection();
     else h+=`<div class="empty" style="margin-top:14px"><div class="e">📅</div><b>Add your bills</b><p>Credit card, car insurance, phone contract, council tax… Add them once and Brassic takes them off your spending money every month.</p></div>`;
     h+=sharedSection('bill');
     h+=`<h2>Add a bill</h2><div class="chips">${QUICK_BILLS.map(([n,e,c])=>`<button class="qchip" data-act="newsub" data-kind="bill" data-cat="${esc(c)}" data-name="${esc(n)}" data-emoji="${e}">${e} ${esc(n)}</button>`).join('')}<button class="qchip" data-act="newsub" data-kind="bill">＋ Something else</button></div>`;
@@ -935,8 +1096,9 @@ split(){
   h+=`<div class="btns"><button class="btn" data-act="newgroup">+ New group</button></div>`;
   return h;
 },
+debts(){return vDebts()},
 goals(){
-  let h=`<h1>Goals</h1><p class="sub">${S.goals.length?money(totalSaved())+' saved so far':'Save for the stuff you actually want.'}</p>`;
+  let h=`<button class="backbtn" data-act="tab" data-v="home">‹ Home</button><h1>Goals</h1><p class="sub">${S.goals.length?money(totalSaved())+' saved so far':'Save for the stuff you actually want.'}</p>`;
   if(!S.goals.length)return h+`<div class="empty" style="margin-top:16px"><div class="e">🎯</div><b>What are you saving for?</b><p>Festival tickets, a new laptop, a trip, a safety net. Set a target and Brassic tells you how much to put away each week.</p><button class="btn" data-act="newgoal">+ New goal</button></div>`;
   h+=S.goals.map(g=>{const p=Math.min(1,g.saved/g.target);const left=Math.max(0,g.target-g.saved);let plan='';
     if(g.deadline&&left>0){const d=daysUntil(g.deadline);plan=d>0?`Save ${money(left/Math.max(1,d/7))} a week to reach it by ${nice(g.deadline)}`:`Deadline passed. ${money(left)} to go`}
@@ -997,7 +1159,7 @@ function subSheet(s,preset={}){const n=!s;const kind=s?(s.kind||'sub'):(preset.k
   ${bill?`<label class="check"><input type="checkbox" name="vary" ${s.vary?'checked':''}> The amount changes each month (use a typical amount)</label>
   <div id="cctip" class="insight" style="font-size:13.5px;margin-top:6px" ${s.cat==='Credit card'?'':'hidden'}>💡 <b>Avoid counting twice.</b> If you log card purchases with "I spent…", only put any <b>older balance</b> you're paying off here. If you don't log card purchases, put your usual full monthly payment.</div>`:`<label class="check"><input type="checkbox" name="cut" ${s.cut?'checked':''}> Thinking of cancelling this</label>`}
   <button class="btn" style="margin-top:8px">${n?(bill?'Add bill':'Add subscription'):'Save'}</button>
-  ${n?'':`<button type="button" class="btn ghost" data-act="switchkind" data-id="${s.id}" style="margin-top:10px">Move to ${bill?'subscriptions':'bills'}</button><button type="button" class="btn ghost" data-act="tosplit" data-id="${s.id}" style="margin-top:10px">🧾 Move to a split group</button><button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
+  ${n||!bill?'':debtBill(s)?`<button type="button" class="btn ghost" data-act="billviewdebt" data-id="${s.id}" style="margin-top:10px">💳 View in Debts</button>`:`<button type="button" class="btn ghost" data-act="billtodebt" data-id="${s.id}" style="margin-top:10px">💳 Move to debts</button>`}${n?'':`<button type="button" class="btn ghost" data-act="switchkind" data-id="${s.id}" style="margin-top:10px">Move to ${bill?'subscriptions':'bills'}</button><button type="button" class="btn ghost" data-act="tosplit" data-id="${s.id}" style="margin-top:10px">🧾 Move to a split group</button><button type="button" class="btn danger" data-act="delsub" data-id="${s.id}" style="margin-top:10px">Delete</button>`}</form>`)}
 
 function goalSheet(g){const n=!g;if(n&&!S.pro&&S.goals.length>=FREE_GOALS)return proSheet('More goals');g=g||{name:'',emoji:'✈️',target:'',saved:0,deadline:''};
   openSheet(`<h3>${n?'New goal':'Edit goal'}</h3><form data-form="goal" data-id="${g.id||''}">
@@ -1251,7 +1413,7 @@ document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList
 const scanRow=f=>`<div class="scanrow${f.dup?' dupe':''}"><input type="checkbox" name="pick" value="${f.i}" ${f.tick?'checked':''} aria-label="Add ${esc(f.name)}">
    <div><input class="inp" name="n${f.i}" value="${esc(f.name)}" maxlength="40" aria-label="Name">
    <div class="meta"><span>${f.emoji} ${f.vary?'~':''}${money(f.amount)} a ${f.cycle==='weekly'?'week':f.cycle==='yearly'?'year':'month'} · next ${nice(f.next)}</span>
-   <select class="inp ktype" name="k${f.i}" aria-label="Type"><option value="bill" ${f.kind==='bill'?'selected':''}>Bill</option><option value="sub" ${f.kind==='sub'?'selected':''}>Subscription</option><optgroup label="Split with a group">${S.groups.map(g=>`<option value="g:${g.id}">Split: ${g.emoji||'🏠'} ${esc(g.name)}</option>`).join('')}<option value="newgroup">Split: ➕ a new group…</option></optgroup></select></div>
+   <select class="inp ktype" name="k${f.i}" aria-label="Type"><option value="bill" ${f.kind==='bill'?'selected':''}>Bill</option><option value="sub" ${f.kind==='sub'?'selected':''}>Subscription</option><option value="debt">💳 Debt</option><optgroup label="Split with a group">${S.groups.map(g=>`<option value="g:${g.id}">Split: ${g.emoji||'🏠'} ${esc(g.name)}</option>`).join('')}<option value="newgroup">Split: ➕ a new group…</option></optgroup></select></div>
    <div class="splitnote" hidden>🧾 You pay it, split equally with the group. Only your share counts in Safe to spend, and Brassic tracks what everyone owes you.</div>
    ${f.dup?`<div class="muted" style="margin-top:4px">${f.dup}</div>`:f.conf==='other'?`<div class="muted" style="margin-top:4px">${f.count===1?'Once':f.count+' times'} · ${money(f.total)} in total · last ${nice(f.last)}</div>`:f.conf==='once'?`<div class="muted" style="margin-top:4px">Only seen once in this file. Check it's still active.</div>`:''}</div></div>`;
 function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWatch({...r,found:r.found});r.found=r.found.concat(r.other||[]);r._prep=true}const main=r._main;scanRes=r;let nTick=0;const all=r.found.map((f,i)=>{const dup=dupOf(f);const tick=!dup&&i<main&&(S.pro||nTick<FREE_SCAN_ADD);if(tick)nTick++;return {...f,dup,i,tick}}),rows=all.slice(0,main),more=all.slice(main);
@@ -1286,7 +1448,7 @@ function scanResults(r,review){if(!r._prep){r._main=r.found.length;r.pw=priceWat
   openSheet(full);payTot()}
 
 function proSheet(why){openSheet(`<div class="pro-hero"><div style="font-weight:800;opacity:.85">${why?esc(why)+' is a Pro feature':'Brassic Pro'}</div><div class="price">${CONFIG.PRO_PRICE}</div><div style="opacity:.85;font-weight:600">One-off payment. Yours forever. No subscription (we'd never).</div></div>
-  <div class="pro-list"><div>🔍 Add everything from a statement scan in one tap</div><div>📈 Price watch: spot price rises, forgotten subs and things you meant to cancel</div><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
+  <div class="pro-list"><div>🔍 Add everything from a statement scan in one tap</div><div>📈 Price watch: spot price rises, forgotten subs and things you meant to cancel</div><div>💳 Unlimited debts, plus the "pay a bit more" planner</div><div>🎯 Unlimited savings goals</div><div>🧾 Unlimited split groups</div><div>🔁 Unlimited repeating bills</div><div>🎨 Colour themes</div><div>📊 Export everything to a spreadsheet (Excel, Google Sheets)</div><div>💚 Keeps Brassic free, ad-free and independent</div></div>
   ${CONFIG.PRO_URL?`<a class="btn" href="${esc(CONFIG.PRO_URL)}" target="_blank" rel="noopener" style="margin-top:16px;text-decoration:none">Get Pro for ${CONFIG.PRO_PRICE}</a>`:`<div class="btn ghost" style="margin-top:16px;opacity:.6">Pro checkout opening soon</div>`}
   ${CONFIG.VERIFY_URL?'<p class="muted" style="text-align:center;margin-top:10px">Pro unlocks on this phone straight after payment.</p>':''}
 `)}
@@ -1383,6 +1545,12 @@ const A={
     else if(k==='setbal'){balSheet()}
     else{tab='spend';render();scrollTo(0,0);goH(k==='in'?/^Your month/:/^Spent this month/)}},
   sharebrassic:()=>shareBrassic(),
+  debtview2:e=>switchDebt(e.dataset.v),debtbalall:()=>debtBalAll(),debtapply:e=>debtApply(e.dataset.id,e.dataset.x),
+  billtodebt:e=>debtForm(null,{bill:e.dataset.id}),
+  billviewdebt:e=>{const d=debtsOf().find(x=>x.billId===e.dataset.id);closeSheet();tab='debts';render();scrollTo(0,0);if(d)setTimeout(()=>debtSheet(d.id),350)},
+  newdebt:()=>debtForm(),editdebt:e=>debtForm(e.dataset.id),debtview:e=>debtSheet(e.dataset.id),debtbal:e=>debtBalSheet(e.dataset.id),
+  deldebt:e=>{undoable('Debt deleted',()=>{const d=debtsOf().find(x=>x.id===e.dataset.id);if(!d)return;S.debts=debtsOf().filter(x=>x!==d);if(d.billId)S.subs=S.subs.filter(s=>!(s.id===d.billId&&s.debtId===d.id))})},
+
   tocal:()=>{tab='subs';openGroup=null;S.billTab='cal';save();if(typeof calOff!=='undefined'){calOff=0;calDay=null}render();scrollTo(0,0)},
   settings:()=>settingsSheet(), pro:b=>proSheet(b&&b.dataset&&b.dataset.why||''),
   newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),
@@ -1412,9 +1580,9 @@ const A={
   recmove:e=>{const g=S.groups.find(g=>g.id===openGroup),r=g&&(g.recurring||[]).find(r=>r.id===e.dataset.id);if(!r)return;const kind=e.dataset.kind==='sub'?'sub':'bill';
     undoable(`${r.desc} moved to your ${kind==='bill'?'bills':'subscriptions'}`,()=>{S.subs.push({id:uid(),name:r.desc,emoji:catOf(r)[1],amount:r.amount,cycle:r.cycle==='weekly'?'weekly':'monthly',next:r.next,cat:kind==='bill'?'Other bill':'Other',kind,cut:false,vary:false});
       g.recurring=g.recurring.filter(x=>x.id!==r.id);rollSubs()})},
-  switchkind:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);x.kind=isBill(x)?'sub':'bill';if(x.kind==='bill')x.cut=false;x.cat=x.kind==='bill'?'Other bill':'Other';S.billTab=x.kind==='bill'?'bills':'subs';done('Moved to '+(x.kind==='bill'?'bills':'subscriptions'))},
+  switchkind:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);x.kind=isBill(x)?'sub':'bill';syncDebtFromBill(x);if(x.kind==='bill')x.cut=false;x.cat=x.kind==='bill'?'Other bill':'Other';S.billTab=x.kind==='bill'?'bills':'subs';done('Moved to '+(x.kind==='bill'?'bills':'subscriptions'))},
   editsub:e=>subSheet(S.subs.find(s=>s.id===e.dataset.id)),
-  delsub:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);undoable((x?x.name:'It')+' deleted',()=>{S.subs=S.subs.filter(s=>s.id!==e.dataset.id)})},
+  delsub:e=>{const x=S.subs.find(s=>s.id===e.dataset.id);undoable((x?x.name:'It')+' deleted',()=>{S.subs=S.subs.filter(s=>s.id!==e.dataset.id);(S.debts||[]).forEach(d=>{if(d.billId===e.dataset.id)d.billId=''})})},
   openspend:e=>{const x=S.money.spends.find(x=>x.id===e.dataset.id);if(x)spendSheet(x)},
   sharemonth:()=>{const c=safeCalc();if(c)shareText(monthShareText(c))},
   undo:()=>{if(!_undo)return;S=JSON.parse(_undo.snap);openGroup=_undo.og;_undo=null;save();closeSheet();render();toast('Restored ✓')},
@@ -1486,7 +1654,7 @@ document.addEventListener('click',e=>{
 });
 $('#sheetbg').addEventListener('click',closeSheet);
 /* ---------- swipe between screens: the page follows your finger and rolls into the next one ---------- */
-const PAGES=[['home'],['subs','bills'],['subs','subs'],['subs','cal'],['spend'],['split'],['goals']];
+const PAGES=[['home'],['subs','bills'],['subs','subs'],['subs','cal'],['spend'],['split'],['debts']];
 const pageNow=()=>PAGES.findIndex(p=>p[0]===tab&&(p[0]!=='subs'||p[1]===(['subs','cal'].includes(S.billTab)?S.billTab:'bills')));
 function goPage(k,dir){const p=PAGES[k];if(!p)return;_swipeIn=dir;const main=p[0]!==tab;if(p[0]==='subs')S.billTab=p[1];if(main){tab=p[0];openGroup=null}save();render();if(main)scrollTo(0,0);try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}}
 let _swipeIn='';
@@ -1544,7 +1712,7 @@ document.addEventListener('submit',e=>{
   if(k==='onboard'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));S.onboarded=true;pendingInstall=!BI.standalone()&&!S.installPrompted;S.installPrompted=true;save();render();setTimeout(startSheet,350);return}
   if(k==='settings'){S.name=d.name.trim().slice(0,20);S.payday=Math.min(31,Math.max(1,+d.payday||25));if(S.money&&S.money.incomes&&S.money.incomes[0])S.money.incomes[0].day=S.payday;done('Saved');return}
   if(k==='sub'){const o={name:d.name.trim(),emoji:d.emoji||'✨',amount:r2(d.amount),cycle:d.cycle,next:d.next,cat:d.cat,cut:d.kind==='bill'?false:!!d.cut,kind:d.kind==='bill'?'bill':'sub',vary:d.kind==='bill'&&!!d.vary};
-    const id=f.dataset.id;if(id)Object.assign(S.subs.find(s=>s.id===id),o);else S.subs.push({id:uid(),...o});S.billTab=o.kind==='bill'?'bills':'subs';rollSubs();done(id?'Saved':'Added '+o.name);return}
+    const id=f.dataset.id;if(id){Object.assign(S.subs.find(s=>s.id===id),o);syncDebtFromBill(S.subs.find(s=>s.id===id))}else S.subs.push({id:uid(),...o});S.billTab=o.kind==='bill'?'bills':'subs';rollSubs();done(id?'Saved':'Added '+o.name);return}
   if(k==='goal'){const o={name:d.name.trim(),emoji:d.emoji||'✨',target:r2(d.target),saved:r2(d.saved),deadline:d.deadline||''};
     const id=f.dataset.id;if(id)Object.assign(S.goals.find(g=>g.id===id),o);else S.goals.push({id:uid(),...o});done(id?'Saved':'Goal created 🎯');return}
   if(k==='money'){const g=S.goals.find(g=>g.id===f.dataset.id);const amt=r2(d.amt);const dir=e.submitter&&e.submitter.value==='out'?-1:1;const before=g.saved;g.saved=r2(Math.max(0,g.saved+dir*amt));{const ch=r2(g.saved-before);if(Math.abs(ch)>.005){g.log=g.log||[];g.log.push({id:uid(),date:iso(today()),amt:ch})}}
@@ -1567,7 +1735,7 @@ document.addEventListener('submit',e=>{
     let pwN=0;if(S.pro&&scanRes.pw){fd.getAll('pw').forEach(i=>{const x=scanRes.pw.rises[+i];const m=x&&S.subs.find(s=>s.id===x.id);if(m){m.hist=(m.hist||[]).concat({d:iso(today()),from:m.amount,to:x.to});m.amount=x.to;pwN++}});
       const rm=fd.getAll('pwrm');if(rm.length){S.subs=S.subs.filter(s=>!rm.includes(s.id));pwN+=rm.length}}
     S.lastScan=iso(today());
-    const isSplit=i=>{const v=d['k'+i]||'';return v==='newgroup'||v.startsWith('g:')},splits=picks.filter(isSplit);let newG=null,nSplit=0;const gNames=new Set();
+    const isSplit=i=>{const v=d['k'+i]||'';return v==='newgroup'||v.startsWith('g:')},splits=picks.filter(isSplit);let newG=null,nSplit=0,nDebt=0;const gNames=new Set();
     if(splits.length){
       if(!S.pro&&recCount()+splits.length>FREE_RECURRING){proSheet('More repeating split bills');return}
       if(splits.some(i=>d['k'+i]==='newgroup')){const people=[ME,...[...new Set((d.ngpeople||'').split(',').map(s=>s.trim()).filter(s=>s&&!/^(you|me)$/i.test(s)))].slice(0,19)];
@@ -1582,11 +1750,14 @@ document.addEventListener('submit',e=>{
         if(x.cycle==='yearly')g.expenses.push({id:uid(),desc,cat:guessCat(desc),amount:x.amount,paidBy:ME,among:g.people.slice(),date:x.next});
         else g.recurring.push({id:uid(),desc,cat:guessCat(desc),amount:x.amount,paidBy:ME,among:g.people.slice(),cycle:x.cycle==='weekly'?'weekly':'monthly',next:x.next,day:parse(x.next).getDate()});
         nSplit++;gNames.add(g.name);return}
-      const kind=d['k'+i]==='sub'?'sub':'bill';
-      S.subs.push({id:uid(),name:(d['n'+i]||x.name).trim().slice(0,40)||x.name,emoji:x.emoji,amount:x.amount,cycle:x.cycle,next:x.next,cat:kind===x.kind?x.cat:(kind==='bill'?'Other bill':'Other'),cut:false,kind,vary:!!x.vary});n++});
+      const kind=d['k'+i]==='sub'?'sub':'bill',nid=uid();if(d['k'+i]==='debt'){(S.debtTodo=S.debtTodo||[]).push(nid);nDebt++}
+      S.subs.push({id:nid,name:(d['n'+i]||x.name).trim().slice(0,40)||x.name,emoji:x.emoji,amount:x.amount,cycle:x.cycle,next:x.next,cat:kind===x.kind?x.cat:(kind==='bill'?'Other bill':'Other'),cut:false,kind,vary:!!x.vary});n++});
     let extra='';const ticks=new FormData(f).getAll('inc').map(i=>(scanRes.incoming||[])[+i]).filter(Boolean).sort((a,b)=>b.monthly-a.monthly);if(d.setpay&&ticks.length){S.money=S.money||{};S.money.incomes=ticks.slice(0,3).map(x=>({name:x.likely?'Pay':x.name.slice(0,24),amount:x.monthly,day:Math.min(31,Math.max(1,x.day))}));if(ticks.length>3)S.money.incomes[2].amount=Math.round(ticks.slice(2).reduce((a,x)=>a+x.monthly,0)*100)/100;S.payday=S.money.incomes[0].day;extra=' and set up your pay'}
     const splitMsg=nSplit?`${n?', ':' '}${nSplit} split with ${[...gNames].join(' & ')}`:'';if(nSplit){rollRecurring()}
-    scanRes=null;rollSubs();S.billTab='bills';const firstSetup=inSetup&&(n||nSplit);tab=inSetup?'home':'subs';if(firstSetup)setTimeout(confetti,500);if(inSetup)setTimeout(afterSetup,1200);else if(n||nSplit)setTimeout(igNudge,3400);done(n||pwN||nSplit?`${n?'Added '+n:nSplit?'Added':'Updated'}${splitMsg}${pwN&&(n||nSplit)?', updated '+pwN:pwN&&!n&&!nSplit?' '+pwN:''}${extra} 🎉`:(extra?'Set up your pay':'Nothing added'));return}
+    scanRes=null;rollSubs();S.billTab='bills';const firstSetup=inSetup&&(n||nSplit);tab=inSetup?'home':(nDebt?'debts':'subs');if(nDebt&&!inSetup){const f1=S.debtTodo[S.debtTodo.length-nDebt];setTimeout(()=>debtForm(null,{bill:f1}),900)}if(firstSetup)setTimeout(confetti,500);if(inSetup)setTimeout(afterSetup,1200);else if((n||nSplit)&&!nDebt)setTimeout(igNudge,3400);done(n||pwN||nSplit?`${n?'Added '+n:nSplit?'Added':'Updated'}${splitMsg}${pwN&&(n||nSplit)?', updated '+pwN:pwN&&!n&&!nSplit?' '+pwN:''}${extra} 🎉`:(extra?'Set up your pay':'Nothing added'));return}
+  if(k==='debt'){if(!(r2(d.balance)>0)){toast('Add the balance you owe');return}const isNew=saveDebt(d);done(isNew?'Debt added 💳':'Saved');return}
+  if(k==='debtbalall'){debtsOf().forEach(x=>{const v=d['b_'+x.id];if(v!==undefined&&v!==''&&r2(v)!==+x.balance){x.balance=r2(v);x.asOf=iso(today());x.est=false}});done('Balances updated');return}
+  if(k==='debtbal'){const x=debtsOf().find(y=>y.id===d.id);if(x){x.balance=r2(d.balance);x.asOf=iso(today());x.est=false}done('Balance updated');return}
   if(k==='bal'){const inc=[0,1,2].map(i=>({name:(d['n'+i]||'').trim()||(i?'Income':'Pay'),amount:r2(d['a'+i]),day:Math.min(31,Math.max(1,Math.floor(+d['d'+i]||0)))})).filter((x,i)=>x.amount>0&&(i===0||+d['d'+i]>0));
     if(!inc.length){toast('Add your pay first');return}S.money.incomes=inc;S.payday=inc[0].day;S.money.buffer=Math.max(0,r2(d.buffer));S.money.goals=!!d.goals;S.money.spends=S.money.spends.filter(x=>daysUntil(x.date)>-100);
     {const ps=iso(periodStart(payPeriodEnd()));S.money.spends=S.money.spends.filter(x=>!(x.pre&&x.date>=ps));const a=r2(d.already);if(a>0)S.money.spends.push({id:uid(),amt:a,note:'Spent before tracking',date:ps,pre:true})}

@@ -265,7 +265,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.23.8'
+  VERSION:'1.23.9'
 };
 /* ============================================================ */
 
@@ -736,7 +736,7 @@ function codeSum(x){let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i)*(
 function codeOk(c){const m=/^BRASS-([A-Z0-9]{5})-([A-Z0-9]{2})$/.exec((c||'').trim().toUpperCase());return !!m&&codeSum(m[1])===m[2]}
 
 /* ---------- Spend card: Per day / Total (tap or swipe) ---------- */
-function spendTone(c){return c.perDay<10?'#ffb347':S.spendView==='total'?'#8b7cff':'var(--acc)'}
+function spendTone(c){const day=c.perDay<10?'#ffb347':(S.accent||'#c6f432');if(S.spendView!=='total')return day;return day==='#8b7cff'?'#5ad1ff':'#8b7cff'}
 function spendHeroIn(c){const t=S.spendView==='total',d=`${c.daysLeft} day${c.daysLeft>1?'s':''}`,L=money0(c.left);
   return (t?`<div class="lbl">You have</div><div class="big${L.length>7?' long':''}" data-act="spendview" data-v="day">${L}</div><div class="lbl">left until payday · about ${money(c.perDay)} a day for ${d}</div>`
            :`<div class="lbl">You can spend</div><div class="big" data-act="spendview" data-v="total">${money0(c.perDay)}</div><div class="lbl">a day for ${d} · ${money(c.left)} left this month</div>`)
@@ -1062,13 +1062,14 @@ function balSheet(){const M=S.money,inc=[...(M.incomes||[])];while(inc.length<3)
   <label class="check"><input type="checkbox" name="goals" ${M.goals?'checked':''}> Put money aside each month for goals with a deadline</label>
   <button class="btn" style="margin-top:12px">Save</button></form>`)}
 /* ---------- where the money went ---------- */
-const SCATS=[['food','🍔','Food & drink','#ff9f43'],['groceries','🛒','Groceries','#c6f432'],['out','🎉','Going out','#8b7cff'],['travel','🚌','Travel','#4cc9f0'],['shopping','🛍️','Shopping','#ff6b9d'],['fun','🎮','Fun & hobbies','#ffd166'],['health','💄','Health & beauty','#2ec4b6'],['home','🏠','Home & bills','#ff6b5b'],['other','💸','Other','#8a8a9e']];
+const SCATS=[['food','🍔','Food & drink','#ff9f43'],['groceries','🛒','Groceries','#c6f432'],['out','🎉','Going out','#8b7cff'],['travel','🚌','Travel','#4cc9f0'],['shopping','🛍️','Shopping','#ff6b9d'],['fun','🎮','Fun & hobbies','#ffd166'],['health','💄','Health & beauty','#2ec4b6'],['home','🏠','Home & bills','#ff6b5b'],['gifts','🎁','Gifts','#d0006f'],['other','💸','Other','#8a8a9e']];
 const SCAT=Object.fromEntries(SCATS.map(c=>[c[0],c]));
-const SWORDS=[['food',/uber ?eats|deliveroo|just ?eat|takeaway|coffee|costa|starbucks|caffe nero|greggs|pret|lunch|dinner|breakfast|brunch|mcdonald|maccies|kfc|nando|pizza|burger|meal deal|snack|subway|wagamama|chippy|kebab|curry|restaurant/i],
+const SWORDS=[['gifts',/gift|present|birthday|secret santa|moonpig|card ?factory|funky pigeon|interflora|flowers|bouquet|wedding|baby shower|christening/i],
+  ['food',/uber ?eats|deliveroo|just ?eat|takeaway|coffee|costa|starbucks|caffe nero|greggs|pret|lunch|dinner|breakfast|brunch|mcdonald|maccies|kfc|nando|pizza|burger|meal deal|snack|subway|wagamama|chippy|kebab|curry|restaurant/i],
   ['groceries',/tesco|aldi|lidl|asda|sainsbury|morrisons|co-?op|waitrose|iceland|m&s|groceries|food shop|big shop|supermarket/i],
   ['out',/pub|drinks?|bar\b|club|pints?|cinema|gig|concert|night out|festival|bowling|tickets?/i],
   ['travel',/\buber\b|bolt|taxi|cab|train|bus|tube|tfl|petrol|fuel|parking|flight|trainline|railcard|oyster/i],
-  ['shopping',/amazon|asos|primark|clothes|shoes|trainers|zara|h&m|shein|vinted|ebay|argos|jd sports|next\b|gift|present/i],
+  ['shopping',/amazon|asos|primark|clothes|shoes|trainers|zara|h&m|shein|vinted|ebay|argos|jd sports|next\b/i],
   ['fun',/game|steam|playstation|xbox|nintendo|book|hobby|golf|football|bowling|arcade|lego/i],
   ['health',/boots|superdrug|pharmacy|chemist|hair|barber|nails|makeup|skincare|dentist|prescription|gym class|vitamins/i],
   ['home',/ikea|b&q|cleaning|toilet roll|loo roll|bills?|electric|gas|water|rent|furniture/i]];

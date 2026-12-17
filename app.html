@@ -36,6 +36,12 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .hero .big{font-size:64px;font-weight:900;letter-spacing:-3px;line-height:1}
 .hero .lbl{font-weight:700;font-size:14px;opacity:.75}
 .hero .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+#ign{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:60;background:var(--card2,#1f1f28);color:var(--txt,#f5f5f7);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;box-shadow:0 18px 40px rgba(0,0,0,.45);transform:translateY(20px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.3,1),opacity .3s}
+#ign.on{transform:none;opacity:1}#ign span{flex:1;min-width:0}
+#ign a{background:var(--acc);color:var(--ink);text-decoration:none;border-radius:99px;padding:9px 13px;font-size:13px;white-space:nowrap}
+#ign button{border:0;background:transparent;color:inherit;opacity:.6;font-size:16px;padding:6px;cursor:pointer}
+.linkbtn{display:block;text-align:center;text-decoration:none}
+@media (prefers-reduced-motion: reduce){#ign{transition:none}}
 .hero .htog{position:absolute;z-index:3;top:16px;right:16px;display:flex;background:rgba(13,13,18,.12);border-radius:99px;padding:3px;gap:2px}
 .hero .htog button{border:0;background:transparent;color:inherit;font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:99px;opacity:.6;cursor:pointer;transition:background .25s,opacity .25s}
 .hero .htog button.on{background:rgba(255,255,255,.55);opacity:1}
@@ -265,7 +271,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.24.1'
+  VERSION:'1.24.2'
 };
 /* ============================================================ */
 
@@ -734,6 +740,16 @@ async function verifyPurchase(sid){
 /* ---------- Pro codes (v1: offline check) ---------- */
 function codeSum(x){let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i)*(i+3))%1296;return h.toString(36).toUpperCase().padStart(2,'0')}
 function codeOk(c){const m=/^BRASS-([A-Z0-9]{5})-([A-Z0-9]{2})$/.exec((c||'').trim().toUpperCase());return !!m&&codeSum(m[1])===m[2]}
+
+/* ---------- community: one-off Instagram nudge + share ---------- */
+function igNudge(){if(S.igAsked||document.body.classList.contains('sheet')||$('#ign'))return;S.igAsked=1;save();
+  const d=document.createElement('div');d.id='ign';d.setAttribute('role','status');
+  d.innerHTML=`<span>Enjoying Brassic? Come say hi 💚</span><a href="https://www.instagram.com/brassicapp/" target="_blank" rel="noopener">Follow @brassicapp</a><button type="button" aria-label="Close">✕</button>`;
+  document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add('on'));
+  const bye=()=>{d.classList.remove('on');setTimeout(()=>d.remove(),400)};d.querySelector('button').onclick=bye;d.querySelector('a').addEventListener('click',()=>setTimeout(bye,300));setTimeout(bye,10000)}
+async function shareBrassic(){const data={title:'Brassic',text:'Brassic shows what you can actually spend until payday, and finds every bill and sub. Free, no sign-up, nothing leaves your phone.',url:'https://getbrassic.co.uk'};
+  try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(data.url);toast('Link copied. Paste it to a friend 💚')}catch(e){toast('getbrassic.co.uk')}}
 
 /* ---------- Spend card: Per day / Total (tap or swipe) ---------- */
 function spendTone(c){const day=c.perDay<10?'#ffb347':(S.accent||'#c6f432');if(S.spendView!=='total')return day;return day==='#8b7cff'?'#5ad1ff':'#8b7cff'}
@@ -1280,7 +1296,11 @@ function settingsSheet(){openSheet(`<h3>Settings</h3><form data-form="settings">
   <input type="file" id="restorefile" accept="application/json" hidden>
   <p class="muted" style="margin-top:12px">🔒 Everything you add stays on this device. No account, no bank login, no tracking. Back up now and then, especially before you change phones.</p>
   ${S.pro?'<p class="muted">💎 Pro unlocked. Thank you!</p>':'<button class="btn" data-act="pro" style="margin-top:8px">💎 Get Brassic Pro</button>'}
-  <button class="btn danger" data-act="reset" style="margin-top:12px">Delete all my data</button>
+  <label class="f" style="margin-top:22px">Brassic community</label>
+  <a class="btn ghost linkbtn" href="https://www.instagram.com/brassicapp/" target="_blank" rel="noopener">📸 Follow @brassicapp on Instagram</a>
+  <a class="btn ghost linkbtn" href="mailto:getbrassic@gmail.com?subject=Brassic%20feedback" style="margin-top:8px">💬 Send feedback or ideas</a>
+  <button type="button" class="btn ghost" data-act="sharebrassic" style="margin-top:8px">💚 Share Brassic with a friend</button>
+  <button class="btn danger" data-act="reset" style="margin-top:22px">Delete all my data</button>
   <p class="muted" style="text-align:center;margin-top:14px">Brassic v${CONFIG.VERSION} · <a href="privacy.html">Privacy</a> · <a href="mailto:getbrassic@gmail.com">Contact</a><br>getbrassic@gmail.com</p>`)}
 
 /* ---------- share / export ---------- */
@@ -1357,6 +1377,7 @@ const A={
     else if(k==='saving'){tab='goals';render();scrollTo(0,0)}
     else if(k==='left'){S.spendView='total';save();tab='spend';render();scrollTo(0,0)}
     else{tab='spend';render();scrollTo(0,0);goH(k==='in'?/^Your month/:/^Spent this month/)}},
+  sharebrassic:()=>shareBrassic(),
   tocal:()=>{tab='subs';openGroup=null;S.billTab='cal';save();if(typeof calOff!=='undefined'){calOff=0;calDay=null}render();scrollTo(0,0)},
   settings:()=>settingsSheet(), pro:b=>proSheet(b&&b.dataset&&b.dataset.why||''),
   newsub:e=>subSheet(null,{name:e.dataset.name,emoji:e.dataset.emoji,kind:e.dataset.kind,cat:e.dataset.cat}),
@@ -1522,7 +1543,7 @@ document.addEventListener('submit',e=>{
   if(k==='goal'){const o={name:d.name.trim(),emoji:d.emoji||'✨',target:r2(d.target),saved:r2(d.saved),deadline:d.deadline||''};
     const id=f.dataset.id;if(id)Object.assign(S.goals.find(g=>g.id===id),o);else S.goals.push({id:uid(),...o});done(id?'Saved':'Goal created 🎯');return}
   if(k==='money'){const g=S.goals.find(g=>g.id===f.dataset.id);const amt=r2(d.amt);const dir=e.submitter&&e.submitter.value==='out'?-1:1;const before=g.saved;g.saved=r2(Math.max(0,g.saved+dir*amt));{const ch=r2(g.saved-before);if(Math.abs(ch)>.005){g.log=g.log||[];g.log.push({id:uid(),date:iso(today()),amt:ch})}}
-    const smashed=dir>0&&before<g.target&&g.saved>=g.target;done(dir>0?(smashed?'🎉 GOAL SMASHED!':'+'+money(amt)+' saved'):'Taken out');if(smashed)setTimeout(confetti,250);return}
+    const smashed=dir>0&&before<g.target&&g.saved>=g.target;done(dir>0?(smashed?'🎉 GOAL SMASHED!':'+'+money(amt)+' saved'):'Taken out');if(smashed){setTimeout(confetti,250);setTimeout(igNudge,3200)}return}
   if(k==='group'){const people=[ME,...[...new Set(d.people.split(',').map(s=>s.trim()).filter(s=>s&&s.toLowerCase()!=='you'&&s.toLowerCase()!=='me'))].slice(0,19)];
     if(people.length<2){toast('Add at least one other person');return}const g={id:uid(),name:d.name.trim(),emoji:d.emoji||'🏠',people,expenses:[]};S.groups.push(g);openGroup=g.id;tab='split';done('Group created');return}
   if(k==='exp'){const g=S.groups.find(g=>g.id===openGroup);const among=new FormData(f).getAll('among');if(!among.length){toast('Pick at least one person');return}
@@ -1560,7 +1581,7 @@ document.addEventListener('submit',e=>{
       S.subs.push({id:uid(),name:(d['n'+i]||x.name).trim().slice(0,40)||x.name,emoji:x.emoji,amount:x.amount,cycle:x.cycle,next:x.next,cat:kind===x.kind?x.cat:(kind==='bill'?'Other bill':'Other'),cut:false,kind,vary:!!x.vary});n++});
     let extra='';const ticks=new FormData(f).getAll('inc').map(i=>(scanRes.incoming||[])[+i]).filter(Boolean).sort((a,b)=>b.monthly-a.monthly);if(d.setpay&&ticks.length){S.money=S.money||{};S.money.incomes=ticks.slice(0,3).map(x=>({name:x.likely?'Pay':x.name.slice(0,24),amount:x.monthly,day:Math.min(31,Math.max(1,x.day))}));if(ticks.length>3)S.money.incomes[2].amount=Math.round(ticks.slice(2).reduce((a,x)=>a+x.monthly,0)*100)/100;S.payday=S.money.incomes[0].day;extra=' and set up your pay'}
     const splitMsg=nSplit?`${n?', ':' '}${nSplit} split with ${[...gNames].join(' & ')}`:'';if(nSplit){rollRecurring()}
-    scanRes=null;rollSubs();S.billTab='bills';const firstSetup=inSetup&&(n||nSplit);tab=inSetup?'home':'subs';if(firstSetup)setTimeout(confetti,500);if(inSetup)setTimeout(afterSetup,1200);done(n||pwN||nSplit?`${n?'Added '+n:nSplit?'Added':'Updated'}${splitMsg}${pwN&&(n||nSplit)?', updated '+pwN:pwN&&!n&&!nSplit?' '+pwN:''}${extra} 🎉`:(extra?'Set up your pay':'Nothing added'));return}
+    scanRes=null;rollSubs();S.billTab='bills';const firstSetup=inSetup&&(n||nSplit);tab=inSetup?'home':'subs';if(firstSetup)setTimeout(confetti,500);if(inSetup)setTimeout(afterSetup,1200);else if(n||nSplit)setTimeout(igNudge,3400);done(n||pwN||nSplit?`${n?'Added '+n:nSplit?'Added':'Updated'}${splitMsg}${pwN&&(n||nSplit)?', updated '+pwN:pwN&&!n&&!nSplit?' '+pwN:''}${extra} 🎉`:(extra?'Set up your pay':'Nothing added'));return}
   if(k==='bal'){const inc=[0,1,2].map(i=>({name:(d['n'+i]||'').trim()||(i?'Income':'Pay'),amount:r2(d['a'+i]),day:Math.min(31,Math.max(1,Math.floor(+d['d'+i]||0)))})).filter((x,i)=>x.amount>0&&(i===0||+d['d'+i]>0));
     if(!inc.length){toast('Add your pay first');return}S.money.incomes=inc;S.payday=inc[0].day;S.money.buffer=Math.max(0,r2(d.buffer));S.money.goals=!!d.goals;S.money.spends=S.money.spends.filter(x=>daysUntil(x.date)>-100);
     {const ps=iso(periodStart(payPeriodEnd()));S.money.spends=S.money.spends.filter(x=>!(x.pre&&x.date>=ps));const a=r2(d.already);if(a>0)S.money.spends.push({id:uid(),amt:a,note:'Spent before tracking',date:ps,pre:true})}

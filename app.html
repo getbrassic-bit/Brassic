@@ -41,6 +41,7 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .hero .htog button.on{background:rgba(255,255,255,.55);opacity:1}
 .hero .big[data-act]{cursor:pointer}
 .hero .big.long{font-size:clamp(44px,14.5vw,64px)}
+.swhero{transition:background-color .45s ease;touch-action:pan-y;user-select:none;-webkit-user-select:none}.swhero .hv{position:relative;z-index:1}.swhero .htog{top:-6px;right:-6px}.hero:after{pointer-events:none}
 .hero .chip{background:rgba(13,13,18,.1);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
 .stat{background:var(--card);border-radius:18px;padding:14px 12px;text-align:left;width:100%}
@@ -264,7 +265,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.23.7'
+  VERSION:'1.23.8'
 };
 /* ============================================================ */
 
@@ -734,6 +735,32 @@ async function verifyPurchase(sid){
 function codeSum(x){let h=7;for(let i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i)*(i+3))%1296;return h.toString(36).toUpperCase().padStart(2,'0')}
 function codeOk(c){const m=/^BRASS-([A-Z0-9]{5})-([A-Z0-9]{2})$/.exec((c||'').trim().toUpperCase());return !!m&&codeSum(m[1])===m[2]}
 
+/* ---------- Spend card: Per day / Total (tap or swipe) ---------- */
+function spendTone(c){return c.perDay<10?'#ffb347':S.spendView==='total'?'#8b7cff':'var(--acc)'}
+function spendHeroIn(c){const t=S.spendView==='total',d=`${c.daysLeft} day${c.daysLeft>1?'s':''}`,L=money0(c.left);
+  return (t?`<div class="lbl">You have</div><div class="big${L.length>7?' long':''}" data-act="spendview" data-v="day">${L}</div><div class="lbl">left until payday · about ${money(c.perDay)} a day for ${d}</div>`
+           :`<div class="lbl">You can spend</div><div class="big" data-act="spendview" data-v="total">${money0(c.perDay)}</div><div class="lbl">a day for ${d} · ${money(c.left)} left this month</div>`)
+  +`<div class="htog" role="group" aria-label="Show amount"><button data-act="spendview" data-v="day" class="${t?'':'on'}" aria-pressed="${!t}">Per day</button><button data-act="spendview" data-v="total" class="${t?'on':''}" aria-pressed="${t}">Total</button></div>`
+  +`<div class="row"><div class="chip">Spent today: ${money(c.spentToday)}</div><div class="chip">Spent this month: ${money(c.spent)}</div></div>`}
+function switchSpend(to){
+  to=to==='total'?'total':'day';const h=$('#sphero');if((S.spendView||'day')===to){if(h){const v=h.querySelector('.hv');v.style.transition='transform .35s cubic-bezier(.2,.9,.3,1)';v.style.transform=''}return}
+  const dir=to==='total'?1:-1;S.spendView=to;save();const c=safeCalc();
+  if(!h||!c){render();return}
+  const v=h.querySelector('.hv');h.style.backgroundColor=spendTone(c);
+  if(calm()){v.innerHTML=spendHeroIn(c);v.style.transform='';return}
+  v.style.transition='transform .2s ease-in, opacity .2s ease-in';v.style.transform=`translateX(${-dir*70}px)`;v.style.opacity='0';
+  setTimeout(()=>{v.innerHTML=spendHeroIn(c);v.style.transition='none';v.style.transform=`translateX(${dir*70}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{v.style.transition='transform .38s cubic-bezier(.2,.9,.3,1), opacity .3s ease-out';v.style.transform='';v.style.opacity='1';const b=v.querySelector('.big');if(b)countUp(b)}))},190)}
+(()=>{let sx=0,sy=0,t0=0,lock=0,dx=0,on=false;
+  document.addEventListener('touchstart',e=>{const h=e.target.closest('#sphero');on=!!h&&e.touches.length===1&&!e.target.closest('.htog');if(!on)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;t0=performance.now();lock=0;dx=0},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],mx=t.clientX-sx,my=t.clientY-sy;
+    if(!lock){if(Math.abs(mx)<8&&Math.abs(my)<8)return;lock=Math.abs(mx)>Math.abs(my)*1.2?1:2}
+    if(lock!==1)return;e.preventDefault();dx=mx;const v=$('#sphero .hv');if(!v)return;
+    const tot=S.spendView==='total',edge=(dx<0&&tot)||(dx>0&&!tot);v.style.transition='none';v.style.transform=`translateX(${edge?dx*.25:dx*.85}px)`},{passive:false});
+  const end=e=>{if(!on)return;on=false;if(lock!==1)return;const v=Math.abs(dx)/Math.max(1,performance.now()-t0);
+    if(Math.abs(dx)>55||v>.45)switchSpend(dx<0?'total':'day');else switchSpend(S.spendView||'day')};
+  document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',end,{passive:true})})();
+
 /* ---------- render ---------- */
 function render(){
   setAccent();
@@ -865,8 +892,8 @@ spend(){
   if(!c)return `<h1>Safe to spend</h1><p class="sub">Plan your month around your pay.</p><div class="empty" style="margin-top:16px"><div class="e">💷</div><b>How much can you really spend?</b><p>Add your pay and the day it lands. Brassic takes off your subs, your share of the bills and your goal savings, then shows what's yours to spend each month, and each day until payday.</p><button class="btn" data-act="setbal">Add my pay</button></div>`;
   const tone=c.left<0?'var(--coral)':c.perDay<10?'#ffb347':'var(--acc)',ink=c.left<0?'#fff':'var(--ink)';
   let h=`<h1>Safe to spend</h1><p class="sub">Next payday · ${c.end.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</p>
-  <div class="hero" style="background:${tone};color:${ink}">${c.left<0?`<div class="lbl">Heads up, you're</div><div class="big">${money0(-c.left)}</div><div class="lbl">over this month. Check what you could pause below.</div>`:(S.spendView==='total'?`<div class="lbl">You have</div><div class="big${money0(c.left).length>7?' long':''}" data-act="spendview" data-v="day">${money0(c.left)}</div><div class="lbl">left until payday · about ${money(c.perDay)} a day for ${c.daysLeft} day${c.daysLeft>1?'s':''}</div>`:`<div class="lbl">You can spend</div><div class="big" data-act="spendview" data-v="total">${money0(c.perDay)}</div><div class="lbl">a day for ${c.daysLeft} day${c.daysLeft>1?'s':''} · ${money(c.left)} left this month</div>`)+`<div class="htog" role="group" aria-label="Show amount"><button data-act="spendview" data-v="day" class="${S.spendView==='total'?'':'on'}" aria-pressed="${S.spendView!=='total'}">Per day</button><button data-act="spendview" data-v="total" class="${S.spendView==='total'?'on':''}" aria-pressed="${S.spendView==='total'}">Total</button></div>`}
-  <div class="row"><div class="chip">Spent today: ${money(c.spentToday)}</div><div class="chip">Spent this month: ${money(c.spent)}</div></div></div>
+  ${c.left<0?`<div class="hero" style="background:${tone};color:${ink}"><div class="lbl">Heads up, you're</div><div class="big">${money0(-c.left)}</div><div class="lbl">over this month. Check what you could pause below.</div>
+  <div class="row"><div class="chip">Spent today: ${money(c.spentToday)}</div><div class="chip">Spent this month: ${money(c.spent)}</div></div></div>`:`<div class="hero swhero" id="sphero" data-noswipe style="background-color:${spendTone(c)};color:var(--ink)"><div class="hv">${spendHeroIn(c)}</div></div>`}
   <div class="btns"><button class="btn" data-act="spent">＋ Log spending</button><button class="btn ghost" data-act="setbal">Edit income</button></div>
   <h2>Your month <small>${money0(c.monthly)} to spend</small></h2><div class="card" style="padding:6px 18px">${S.money.incomes.map(x=>`<div class="bal"><span>💰 ${esc(x.name||'Pay')} <small class="muted">(${ordinal(x.day)})</small></span><span class="pos">+${money(+x.amount)}</span></div>`).join('')}
   ${c.items.map(x=>`<div class="bal"><span>${x.i} ${esc(x.l)}</span><span class="neg">−${money(x.a)}</span></div>`).join('')}
@@ -1368,7 +1395,7 @@ const A={
   newexp:()=>expSheet(S.groups.find(g=>g.id===openGroup)),
   delexp:e=>{undoable('Expense removed',()=>{const g=S.groups.find(g=>g.id===openGroup);g.expenses=g.expenses.filter(x=>x.id!==e.dataset.id)})},
   markpaid:e=>{const g=S.groups.find(g=>g.id===openGroup);const x=settle(balances(g))[+e.dataset.i];if(!x)return;g.expenses.push({id:uid(),desc:'Settle up',amount:x.amount,paidBy:x.from,among:[x.to],date:iso(today()),settle:true});done('Marked as paid 💸')},
-  spendview:e=>{const v=e.dataset.v==='total'?'total':'day';if((S.spendView||'day')===v)return;S.spendView=v;save();render();const b=$('#app .hero .big');if(b&&!calm())countUp(b)},
+  spendview:e=>switchSpend(e.dataset.v),
   setbal:()=>balSheet(),
   opengroupfrom:e=>{tab='split';openGroup=e.dataset.id;render();scrollTo(0,0)}, spent:()=>spentSheet(),
   delspend:e=>{undoable('Spend removed',()=>{S.money.spends=S.money.spends.filter(x=>x.id!==e.dataset.id)})},

@@ -33,7 +33,7 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .card{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:12px}
 .hero{background:var(--acc);color:var(--ink);border-radius:28px;padding:22px;position:relative;overflow:hidden;margin-top:14px}
 .hero:after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;background:rgba(13,13,18,.07)}
-.hero .big{font-size:64px;font-weight:900;letter-spacing:-3px;line-height:1}
+.hero .big{font-size:64px;font-weight:900;letter-spacing:-3px;line-height:1}.hero .big+.lbl{margin-top:7px}
 .hero .lbl{font-weight:700;font-size:14px;opacity:.75}
 .hero .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 #ign{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:60;background:var(--card2,#1f1f28);color:var(--txt,#f5f5f7);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;box-shadow:0 18px 40px rgba(0,0,0,.45);transform:translateY(20px);opacity:0;transition:transform .4s cubic-bezier(.2,.9,.3,1),opacity .3s}
@@ -276,7 +276,7 @@ const CONFIG={
   PRO_PRICE:'£3.99',
   SITE_URL:'https://getbrassic.co.uk/',
   VERIFY_URL:'https://brassic-unlock.getbrassic.workers.dev',         // Your Cloudflare Worker address, e.g. https://brassic-unlock.yourname.workers.dev           // Your live site address, used on share cards
-  VERSION:'1.25.0'
+  VERSION:'1.25.1'
 };
 /* ============================================================ */
 
